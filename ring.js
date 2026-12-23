@@ -636,7 +636,7 @@ function poseTarget(m,f,time){
  h+=.009*sin(phase*2.1)*(!a&&!fall&&!win?1:0)-.045*loadBack-.019*hipDrive
  const stride=limbs.find(l=>l.step)?.step
  const gait=stride?sin(pi*smooth((time-stride.start)/stride.duration))*m.walk:0
- h-=.026*gait
+ h-=.026*gait+.27*(f.champ?.crouch||0)
  h-=.31*squat+.16*spear+.12*clutch*(1-(L?.rise||0))
  h-=.19*load+.47*dive+.14*dash+.12*land+.1*brace
  h-=.685*slide+.24*sweep+.31*slam+.14*coil
@@ -651,7 +651,9 @@ function poseTarget(m,f,time){
    const roll=C?C.roll:1.57*recover+1.41*dropkick+1.44*flip
    const y=C?C.height:.87*size+(.245-.87*size)*recover+.38*dropkick-.47*flip
    root.rotation.z=f.dir*roll
-   root.position.x+=sin(root.rotation.z)*.87*size
+   const offset=sin(root.rotation.z)*.87*size
+   root.position.x+=offset*cos(root.rotation.y)
+   root.position.z-=offset*sin(root.rotation.y)
    root.position.y+=y-cos(root.rotation.z)*.87*size
  }
  if(shell){
@@ -677,6 +679,7 @@ function poseTarget(m,f,time){
  body.rotation.z+=.22*pursuit-.48*run+.45*flying-.26*brace+.49*belly-.21*burp+.91*flat+(id?-1.42:.4)*dive+.31*load
  body.rotation.z+=-.88*spear-.14*line+.15*dropkick+.17*recover-.39*squat+.12*flip
  if(soccer)body.rotation.z+=.13*soccer.shoot-.19*soccer.back-.22*soccer.step
+ if(f.champ)body.rotation.z+=.25*f.champ.lift*f.champ.grip-.44*f.champ.crouch
  if(delivery)body.rotation.z+=.27*delivery.load-.39*delivery.drive
  if(C)body.rotation.z=.09-.32*curl
  body.rotation.z+=.19*posing-.18*grabbing+.26*(f.lift||0)-.48*(f.throwArm||0)
@@ -770,6 +773,10 @@ function poseTarget(m,f,time){
  if(!active||!kick)ankle.lerp(v(.07*s-.16,.42,s*.14),pursuit)
  ankle.lerp(v(.38*s+.14,s===1?.28:.18,s*.16),flying)
  ankle.lerp(v(s===1?.825:.255,s===1?.102:.108,s*.14),slide)
+ if(f.champ){
+   const phase=f.champ.turn
+   ankle.lerp(v(s*.31,.09+.16*Math.max(0,s*sin(phase*2)),s*.18),f.champ.grip)
+ }
  if(f.gate)ankle.lerp(v(.46*s,.09,s*.14),f.gate)
  if(soccer){
    const {back,shoot,step}=soccer
@@ -912,6 +919,10 @@ function poseTarget(m,f,time){
    if(k===5||k===4)hand.lerp(v(.33+.34*extension,1.08+.19*extension,s*.21),reach)
  }
  if(soccer)hand.lerp(v(.01+s*.42*(soccer.shoot-soccer.back),1.31,.76*s),Math.max(soccer.back,soccer.shoot))
+ if(f.champ){
+   const {grip,height,lift,fall}=f.champ
+   hand.lerp(v(.43+.08*lift+.13*fall-.13*f.champ.heave,Math.min(2.01,height+.07)+s*.083,s*.17),grip)
+ }
  if(f.specialPose)hand.lerp(v(.35,f.char===6?1.91:1.24,s*.25),f.specialPose)
  if(f.marking)hand.lerp(v(.53,1.22+.12*sin(f.showtime*12),s*.15),f.marking)
  if(mix&&l.source&&!swing)hand.lerp(l.source.hand,mix)
@@ -1029,6 +1040,7 @@ function setStage(cross,press,drawShaft,school){
  }
  return cross?backdrop.image:null
 }
+let sand
 export function render(players,time,dt,shake,drawShaft,room){
  if(!useInk){
    if(dt>.045)slow++;else slow=Math.max(0,slow-1)
@@ -1117,8 +1129,16 @@ export function render(players,time,dt,shake,drawShaft,room){
    const frame=a.exam||b.exam
    aimY+=(1.12-aimY)*frame;arc*=1-frame;camHeight+=(1.4-camHeight)*frame
  }
- const star=players.find(f=>f.showtime&&f.char>=6)
- if(star?.lunch){
+ const star=players.find(f=>f.champ||f.showtime&&f.char>=6)
+ if(star?.champ){
+   const t=star.showtime,w=smooth(t/.63),e=(a,b)=>smooth((t-a)/b)
+   const fly=e(1.31,.92)*(1-e(5.18,.44)),up=e(4.12,.58)*(1-e(5.18,.48)),win=e(5.84,1.16)
+   mid+=(star.dir*(-.19-.16*fly+.41*e(4.54,.54)-.23*win)-mid)*w
+   zoom+=(3.94+1.65*fly+.34*up+.67*e(5.12,.32)-.38*win+Math.max(0,1.55-cam.aspect)*2-zoom)*w
+   arc+=(star.dir*(.45-.92*sin(t*2.45)*fly-.44*win)-arc)*w
+   aimY+=(.94+.36*fly+.10*up-.28*e(5.18,.35)+.43*win-aimY)*w
+   camHeight+=(1.22+1.11*fly+.50*sin(star.champ.turn)*fly-1.42*up+.17*win-camHeight)*w
+ }else if(star?.lunch){
    const t=star.showtime,w=smooth(t/.68),e=(a,b)=>smooth((t-a)/b)
    const close=1-e(1.54,.69),win=e(4.35,1.1),hit=e(2.58,.69)*(1-e(3.72,.8))
    mid+=(-star.dir*(close+.94*win)-mid)*w
@@ -1159,6 +1179,16 @@ export function render(players,time,dt,shake,drawShaft,room){
  cam.lookAt(mid,aimY,0);cam.updateMatrixWorld()
  const school=b.press?.cross?null:schoolView(room,shake)
  const layer=setStage(!!b.press?.cross,b.press,drawShaft,school)
+ if(!useInk&&star?.champ&&!sand){
+   const tex=texture(512,512,c=>{
+     c.fillStyle='#c99150';c.fillRect(0,0,512,512)
+     for(let i=0;i<14500;i++){c.fillStyle=i%2?'#65361732':'#fff9ba4a';c.fillRect(Math.random()*512,Math.random()*512,3,2)}
+     c.strokeStyle='#ffe9a4';c.lineWidth=6;c.beginPath();c.arc(256,256,234,0,pi*2);c.stroke()
+   })
+   sand=mesh(scene,new T.CircleGeometry(2.42,80),new T.MeshBasicMaterial({map:tex}),0,.013,0)
+   sand.rotation.x=-pi/2;sand.receiveShadow=true
+ }
+ if(sand){sand.visible=!!star?.champ;sand.scale.setScalar(smooth((star?.showtime||0)/.62))}
  if(useInk)paint(ink,models,players,time,zoom,mid,shake,screen,camHeight,layer,school)
  else renderer.render(scene,cam)
 }

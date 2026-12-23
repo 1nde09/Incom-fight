@@ -152,6 +152,22 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    c.restore()
    c.restore()
  }
+ const champ=players.find(f=>f.champ)
+ if(champ){
+   c.save()
+   const r=2.42*Math.min(1,champ.showtime/.62)
+   for(const radius of [r,r*.91]){
+     c.beginPath()
+     for(let j=0;j<=84;j++){const a=j*Math.PI/42;c.lineTo(...screen(radius*Math.cos(a),.01,radius*Math.sin(a)))}
+     c.closePath()
+     if(radius===r){
+       c.save();c.clip();c.fillStyle='#bd8546';c.fillRect(0,0,W,H)
+       for(let i=0;i<1800;i++){c.fillStyle=i%2?'#75301044':'#ffeaa755';c.fillRect(W*(.5+.5*Math.sin(i*7)),H*(.77+.26*Math.cos(i*9)),3,1.5)}
+       c.restore()
+     }else{c.lineWidth=H*.009;c.strokeStyle='#ffe4a1';c.stroke()}
+   }
+   c.restore()
+ }
  for(let f of players){
    if(f.vanish>=.99||layer||f.shell?.size>.1)continue
    let [x,y]=screen(f.x,0,f.z||0),r=H/zoom

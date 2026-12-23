@@ -1,3 +1,4 @@
+import {jangsaFX} from './ssireum.js'
 import {lunchFX} from './lunch.js'
 import {goalCinema,wingSkill} from './goal.js'
 import {drawReview} from './review.js'
@@ -49,7 +50,7 @@ const squad=[
  ['서준영','SEO JUNYOUNG','160 CM / POWER',strength,'벤치프레스 드롭',2],
  ['김단우','KIM DANWOO','170 CM / 80 KG',['잽','포어암 스매시','빅 부트','엉덩이 흔들기','홈런 래리어트','사이드암 뱀직구','플라잉 엘보','급식판 반사'],'단우 더블버거',2],
  ['이한결','LEE HANGYEOL','172 CM / 55 KG',['잽','슬림 훅','하이킥','지식 흡수','백점 킥','수식 파동','회전 킥','허수아비 회피'],'수학 지옥 100제',0],
- ['이승준','LEE SEUNGJUN','180 CM / 110 KG',['철권 잽','장군 훅','장군 킥','회전 휩쓸기','천하장사','호령','장군 찍기','급식판 반사'],'종이 파쇄기',1],
+ ['이승준','LEE SEUNGJUN','180 CM / 110 KG',['철권 잽','장군 훅','장군 킥','회전 휩쓸기','천하장사','호령','장군 찍기','급식판 반사'],'천하장사 · 황소 대회전',1],
  ['김동윤','KIM DONGYUN','미등록 / 미등록',['관성 잽','진자 훅','탄성 킥','중력 역전','특이점 붕괴','전자기 파동','포물선 킥','작용 반작용'],'임계점 · 백색 섬광',0],
  ['딱승현','TTAK SEUNGHYUN','미등록 / 미등록',['셋업 잽','와인드업 훅','견제 킥','마운드 돌파','풀카운트','낙차 스위퍼','와인드업 엘보','급식판 반사'],'끝내기 · 비디오 판독',1],
  ['كيم ميونغ جين','KIM MYEONG JIN','184 CM / 80 KG',['오아시스 잽','사구 훅','열풍 킥','모래 뿌리기','사막의 폭풍','피리 · 코브라 소환','신기루 킥','급식판 반사'],'천둥 낙타 대행진',2],
@@ -1493,6 +1494,33 @@ function teamFX(f){
  }
  c.restore()
 }
+function ssireumFinish(){
+ const f=winner,o=players[1-f.id],t=over,d=f.dir,e=(a,b)=>smooth((t-a)/b)
+ const set=e(0,.75),grip=e(.53,.55),lift=e(1.32,.82),turn=4*Math.PI*e(2.02,2.48)
+ const heave=e(4.19,.49),fall=clamp((t-4.68)/.52)**2,release=e(5.15,.4)
+ const crouch=grip*(1-lift)+.85*fall*(1-e(5.49,.65)),radius=.48+.075*lift-.14*heave+.67*fall
+ const bounce=Math.sin(Math.PI*e(5.2,.49)),end=e(5.89,.78)
+ for(const p of players){p.action=p.basic=null;p.v=p.guard=p.alt=p.down=p.run=p.recoil=0}
+ f.showtime=t;f.win=e(7.04,.68);f.turn=d*turn
+ f.x=f.origin*(1-set)+d*set*(-.61+.28*grip-.17*lift-.17*end)
+ f.z=0
+ const height=.88-.17*grip+.98*lift+.29*heave-1.74*fall+.33*bounce
+ f.champ={crouch,grip:grip*(1-release),lift,turn,height,fall,heave}
+ o.x=o.origin*(1-set)+set*(f.x+d*(radius*Math.cos(turn)+.32*release+1.7*end))
+ o.z=-radius*Math.sin(turn)
+ o.turn=f.turn;o.vanish=end
+ o.carried={height:.87+(height-.87)*grip,roll:grip*(-.26+1.72*lift+.09*fall+.16*bounce),weight:grip,tuck:.58*lift*(1-fall)}
+ f.events??=new Set()
+ const cue=(at,fn)=>{if(t>=at&&!f.events.has(at)){f.events.add(at);fn()}}
+ cue(.26,()=>{for(const i of [0,1,2])sound(153,43,.44,.58,'sine',.31*i)})
+ cue(1.34,()=>{sound(98,520,.95,.3,'triangle');crowd(1.6)})
+ for(const at of [2.43,3.03,3.48,3.96])cue(at,()=>{sound(2250,94,.52,.46,'noise');sound(118,44,.29,.38)})
+ cue(4.66,()=>{sound(3900,160,.62,.66,'noise');freeze=.09})
+ cue(5.2,()=>{shake=.265;flash=.36;freeze=.16;crowd(3.1);sound(179,24,1.19,.98);sound(2700,115,.93,.64,'noise')})
+ cue(5.68,()=>{sound(134,46,.29,.48);shake=.068})
+ cue(6.55,()=>{sound(170,89,.88,.26,'triangle');sound(670,641,.41,.2);sound(910,865,.47,.18,'sine',.24)})
+ cue(7.22,()=>{crowd(2.6);for(const [i,h] of [392,440,587,784].entries())sound(h,h,.71,.21,'triangle',i*.126)})
+}
 function festivalFinish(){
  const f=winner,o=players[1-f.id],t=over
  const ease=(start,len)=>smooth((t-start)/len)
@@ -1507,7 +1535,7 @@ function festivalFinish(){
  f.throwArm=ease(.42,.5)*(1-ease(1.36,.58))
  if(!f.sting&&t>1.05){f.sting=true;flash=.5;sound(120,1350,.64,.3,'triangle');crowd(1.3)}
  const beat=Math.floor((t-1.54)/(f.char===4?.145:.54))
- if(beat>=0&&beat!==f.tone&&t<4.97){f.tone=beat;sound(f.char===4?660+beat*19:235+beat*25,135,.12,.19,f.char===5?'noise':'triangle')}
+ if(beat>=0&&beat!==f.tone&&t<4.97){f.tone=beat;sound(f.char===4?660+beat*19:235+beat*25,135,.12,.19,'triangle')}
  if(t>4.98&&!f.applause){f.applause=true;freeze=.13;shake=.17;flash=.39;sound(190,34,.54,.83);crowd(2.6)}
 }
 function drawFestival(f){
@@ -1559,26 +1587,13 @@ function drawFestival(f){
      label(n===100?'100문제 완료!':a+' × '+b+' = '+(a*b),0,21,37)
      box(-179,35,358,9,'#041416');box(-179,35,3.58*n,9,'#6af5c1')
      c.strokeStyle='#ff5649';c.lineWidth=6;c.beginPath();c.arc(142,1,26,0,Math.PI*2*clamp((t-1.4)*4%1*1.8));c.stroke()
-   }else{
-     c.translate(x,y);c.scale(s*entry,s*entry)
-     const fold=e(1.7,.49)+e(2.33,.49)+e(2.97,.46),feed=e(3.51,1.45)
-     c.save();c.beginPath();c.rect(-260,-350,520,392);c.clip()
-     c.translate(0,-41+154*feed);c.rotate(.12*Math.sin(t*9))
-     c.scale(1-.16*fold,1-.23*fold)
-     box(-100,-142,200,284,'#fffcea',10);box(-86,-127,172,254,'#262e4b',7)
-     label(o.name,0,-29,43);label('PLAYER '+(o.id+1),0,46,25,'#ffbe33')
-     for(let i=0;i<fold*6;i++)box(-90+10*i,-116,4,234,'#fff5')
-     c.restore()
-     box(-139,34,278,133,'#0d141f',14);box(-125,43,250,100,'#394566',9)
-     box(-104,45,208,18,'#01010a',5);label('SHREDDER',0,106,26,'#fcbf25')
-     for(let i=0;i<20;i++)box(-100+i*10,144,7,feed*(63+38*Math.sin(i+t*9)),'#fffde3')
    }
    c.restore()
  }
  if(t>=4.98){
    const p=clamp((t-4.98)/1.52)
    for(let j=0;j<100;j++)box(W*(.5+p*Math.sin(j*43)),H*(.42+p*(p-Math.abs(Math.cos(j))*1.38)),s*6,s*13,['#ffc933','#fe344e','#54e9fc'][j%3])
-   label(['한입에 쏙!','100 / 100','파쇄 완료!'][f.char-3],W*.5,H*.83,56*s,'#ffdb43')
+   label(['한입에 쏙!','100 / 100'][f.char-3],W*.5,H*.83,56*s,'#ffdb43')
  }
  c.restore()
 }
@@ -1642,7 +1657,8 @@ function tick(dt){
  if(time<0)return
  if(over){
  over+=dt
- if(finale&&winner.char===10)lunchFinish()
+ if(finale&&winner.char===5)ssireumFinish()
+ else if(finale&&winner.char===10)lunchFinish()
  else if(finale&&winner.char===9)goalFinish()
  else if(finale&&winner.char===8)stampede()
  else if(finale&&winner.char===7)walkOff()
@@ -2073,7 +2089,7 @@ function drawAction(dt){
 function effects(dt){
  ctx.clearRect(0,0,fx.width,fx.height)
  if(flash>0){ctx.fillStyle='rgba(255,239,210,'+flash+')';ctx.fillRect(0,0,fx.width,fx.height);flash=Math.max(0,flash-dt*2)}
- if(finale&&winner?.showtime){if(winner.char===10)lunchFX(ctx,screen,winner,players[1-winner.id],time);else if(winner.char===9)goalCinema(ctx,screen,winner);else if(winner.char===8)caravan(ctx,screen,winner,players[1-winner.id]);else if(winner.char===7)drawReview(ctx,screen,throwingHand,winner);else if(winner.char===6)specialCinema(winner);else drawFestival(winner);return}
+ if(finale&&winner?.showtime){if(winner.char===5)jangsaFX(ctx,screen,winner,players[1-winner.id]);else if(winner.char===10)lunchFX(ctx,screen,winner,players[1-winner.id],time);else if(winner.char===9)goalCinema(ctx,screen,winner);else if(winner.char===8)caravan(ctx,screen,winner,players[1-winner.id]);else if(winner.char===7)drawReview(ctx,screen,throwingHand,winner);else if(winner.char===6)specialCinema(winner);else drawFestival(winner);return}
  if(finale&&winner.seo&&winner.bench){drawBench(winner);return}
  if(winner?.press){
    drawCollapse(ctx,[players[1-winner.id],winner],screen,finishNames[winner.id])
@@ -2127,7 +2143,7 @@ function frame(now){
  shake*=Math.exp(-dt*12)
  render(players,time,dt,shake,drawShaft,room)
  advanceCues(dt);updateUI();effects(dt)
- if(over>(finale?(winner.char===10?7.48:winner.char===9?8.86:winner.char===7?9.35:winner.char>=3?6.7:winner.seo?benchEnd:winner.char===1?pressEnd:homeEnd):decisionHold)){
+ if(over>(finale?(winner.char===5?9.12:winner.char===10?7.48:winner.char===9?8.86:winner.char===7?9.35:winner.char>=3?6.7:winner.seo?benchEnd:winner.char===1?pressEnd:homeEnd):decisionHold)){
  showResult()
  }
  }
