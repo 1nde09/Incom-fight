@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>CAGE LEGENDS | 페스티벌 매치</title>
+<link rel="preload" href="front.webp" as="image" fetchpriority="high">
+<link rel="preload" href="cover.webp" as="image" fetchpriority="high">
+<link rel="preload" href="ui.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="gear.js"><link rel="modulepreload" href="ring.js"><link rel="modulepreload" href="collapse.js"><link rel="modulepreload" href="homerun.js"><link rel="modulepreload" href="three.js"><link rel="modulepreload" href="ink.js">
+<body>
+<main id="arena"></main><canvas id="fx"></canvas>
+<section id="home">
+<div id="art0" class="fighterArt art0"></div><div id="art1" class="fighterArt art1 right"></div><header><i></i> FESTIVAL MATCH</header>
+<div id="logo"><div>CAGE</div><div>LEGENDS</div><svg viewBox="0 0 500 40"><path fill="#ff182e" d="M5 32L93 14 69 15 252 4 480 5 404 8 500 10 294 15 35 39 89 27Z"/></svg></div>
+<div id="slot0" class="profile"><small>LEE SIHEON</small><b>이시헌</b><span>172 CM <em>/</em> 72 KG</span><button>↔ 선수 선택</button></div>
+<div id="slot1" class="profile blue"><small>SON SEUNGWOON</small><b>손승운</b><span>185 CM <em>/</em> 110 KG</span><button>↔ 선수 선택</button></div>
+<div id="selection"><div id="mode"><button aria-label="이전 모드">‹</button><strong>AI 자동 대전</strong><button aria-label="다음 모드">›</button></div>
+<button class="primary" id="start">경기 시작 <span>❯❯</span></button>
+<div id="stages" role="group" aria-label="경기장 선택">
+<button aria-pressed="true">아레나</button><button aria-pressed="false">교실</button><button aria-pressed="false">컴퓨터실</button><button aria-pressed="false">급식실</button>
+</div>
+<button id="guide"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg>조작법 및 기술표</button></div>
+</section>
+<section id="hud" hidden><div id="intro" hidden><div id="bioCard"></div><button id="skipBio">경기 시작까지 <span id="bioTime"></span>초　 /　 ENTER 건너뛰기 ›</button></div><div id="cut" hidden><b></b></div><div id="bars"></div><div id="timer">18</div><div id="round"></div><div id="roundFade" hidden></div><div id="bellBanner" hidden><b></b><small></small></div><div id="rest" hidden><strong id="restTitle"></strong><div id="restStats"></div><b id="restScore"></b><span id="restNext"></span><button id="skipRest">ENTER　다음 라운드 ›</button></div><div id="call"></div><button id="pause" aria-label="일시정지">Ⅱ</button><div id="tips"></div></section>
+<nav><button id="audio" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button><button id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></nav>
+<dialog id="panel"></dialog>
+<script type="module" src="game.js"></script></body></html>

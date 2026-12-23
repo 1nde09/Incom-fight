@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="360" viewBox="0 0 340 360">
+ <defs><linearGradient id="a" x2=".65" y2="1"><stop stop-color="#ffdeb0"/><stop offset="1" stop-color="#c36a54"/></linearGradient></defs>
+ <g stroke="#130f1d" stroke-width="8" stroke-linejoin="round"><ellipse cx="170" cy="202" rx="146" ry="40" fill="#c76b52"/>
+ <path d="M49 154Q43 37 170 44Q305 37 291 165L278 244Q271 275 199 318Q170 332 141 318Q61 277 59 239Z" fill="url(#a)"/>
+ <path d="M45 177Q-6 133 41 90Q22 37 111 36Q145 5 185 34Q257 1 285 65Q338 92 289 180L260 123Q192 139 176 72Q147 133 63 135Z" fill="#1a1a2a"/><path d="M78 151L146 164M193 164L259 151" stroke-width="12"/>
+ <path d="M89 177Q114 161 144 182Q109 203 89 177M196 182Q226 161 251 177Q229 203 196 182" fill="white" stroke-width="4"/>
+ <circle cx="120" cy="179" r="7"/><circle cx="220" cy="179" r="7"/>
+ <path d="M171 190L156 220L184 221" stroke="#95412f" stroke-width="5" fill="none"/>
+ <path d="M128 260Q166 244 211 256" fill="none"/></g><g stroke="#17182a" stroke-width="6" fill="none"><circle cx="115" cy="174" r="44"/><circle cx="226" cy="174" r="44"/><path d="M159 170H182"/></g></svg>

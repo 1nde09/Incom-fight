@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 720" width="400" height="720">
+<defs><linearGradient id="cloth" x2=".75" y2=".65"><stop stop-color="#586080"/><stop offset=".42" stop-color="#14182b"/><stop offset="1" stop-color="#060a16"/></linearGradient></defs>
+<path d="M87 262L61 452 240 523 253 341Z" fill="#7f423b"/>
+<path d="M109 339L201 407 247 415 224 449Z" fill="#4b2431"/>
+<path d="M0 378L75 347Q140 440 253 440Q384 463 400 551L400 720H0" fill="url(#cloth)" stroke="#0e1022" stroke-width="6"/>
+<path d="M0 403L79 377 201 464 81 417 118 467 23 421 125 511 13 467 166 622 0 534M258 451L316 480 285 476 390 585 305 527 371 620 268 538Z" fill="#f59620"/>
+<path d="M0 422L73 440 38 442 121 503 65 477 79 494M0 505L131 606 16 545M319 491L382 552 335 521" fill="#ffe191"/>
+<path d="M0 402Q112 431 130 577L96 480 94 503 55 450M74 340Q163 435 245 426L273 448 236 479Q179 460 134 420L134 428 67 372Z" fill="#060915" stroke="#ffd25f" stroke-width="4"/>
+<path d="M180 516L218 492 248 519 216 553Z" fill="#10112b" stroke="#ebb232" stroke-width="4"/>
+<path d="M191 518L218 501 229 512 208 516 217 534Z" fill="#ffc83b"/>
+</svg>
