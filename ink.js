@@ -308,11 +308,12 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    }
    else if(f.char<6&&(f.char<3?front:team).naturalWidth){
      const n=f.char,img=n<3?front:team
-     const size=[35,38,38,39,36,39][n],cx=[368,360,361,391,364,351][n]
+     const size=[35,37,37,39,36,39][n],cx=[368,390,352,391,364,351][n]
      c.save()
      if(face<0)c.scale(-1,1)
      c.shadowColor='#220e18aa';c.shadowBlur=2;c.shadowOffsetY=2
-     c.drawImage(img,n%3*724,0,724,724,-size*cx/724,-size*.53,size,size)
+     const tile=img.naturalHeight
+     c.drawImage(img,(n<3?n-1:n%3)*tile,0,tile,tile,-size*cx/724,-size*.53,size,size)
      c.restore()
    }
    else if(atlas.naturalWidth){

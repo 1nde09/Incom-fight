@@ -181,11 +181,11 @@ dialog:has(.picklist){padding:2vmin 3vmin}
 .fighterArt.art7:after,.side0 .headshot.art7,#cut.extra.art7:not(.blue):before{transform:scaleX(-1)}
 .fighterArt:is(.art6,.art7):before{filter:none;background-image:linear-gradient(0deg,#02040a,transparent 45%),url(redKit.svg)}
 .fighterArt.right:is(.art6,.art7):before{background-image:linear-gradient(0deg,#02040a,transparent 45%),url(blueKit.svg)}
-.art0{--face:0%}.art1{--face:50%}.art2{--face:100%}
+.art1{--face:0%}.art2{--face:100%}
 .fighterArt.art0,.fighterArt.art1{display:block}
-.fighterArt:is(.art0,.art1,.art2):after,.pick i:is(.art0,.art1,.art2),.headshot:is(.art0,.art1,.art2),#cut.extra:is(.art0,.art1,.art2):before{background:url(front.webp) var(--face) center/300% 100% no-repeat}
+.fighterArt:is(.art1,.art2):after,.pick i:is(.art1,.art2),.headshot:is(.art1,.art2),#cut.extra:is(.art1,.art2):before{background:url(pair.webp) var(--face) center/200% 100% no-repeat}
 .headshot:is(.art0,.art1){top:9%;height:auto}
-.fighterArt.right:not(.art7):after{transform:scaleX(-1)}
+.fighterArt.right:not(.art7,.art1,.art2):after{transform:scaleX(-1)}
 .fighterArt:after{filter:drop-shadow(0 .8vmin .6vmin #14060b88)}
 .fighterArt:not(.art6,.art7):before{filter:none;background-image:linear-gradient(0deg,#02040a,transparent 45%),url(redKit.svg)}
 .fighterArt.right:not(.art6,.art7):before{background-image:linear-gradient(0deg,#02040a,transparent 45%),url(blueKit.svg)}

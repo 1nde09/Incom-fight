@@ -54,7 +54,7 @@ export const team=typeof Image==='undefined'?null:new Image()
 if(team)team.src='team.webp'
 
 export const front=typeof Image==='undefined'?null:new Image()
-if(front)front.src='front.webp'
+if(front)front.src='pair.webp'
 export const duo=typeof Image==='undefined'?null:new Image()
 if(duo)duo.src='duo.webp'
 
