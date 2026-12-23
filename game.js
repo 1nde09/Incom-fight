@@ -54,7 +54,7 @@ const squad=[
  ['딱승현','TTAK SEUNGHYUN','미등록 / 미등록',['셋업 잽','와인드업 훅','견제 킥','마운드 돌파','풀카운트','낙차 스위퍼','와인드업 엘보','급식판 반사'],'끝내기 · 비디오 판독',1],
  ['كيم ميونغ جين','KIM MYEONG JIN','184 CM / 80 KG',['오아시스 잽','사구 훅','열풍 킥','모래 뿌리기','사막의 폭풍','피리 · 코브라 소환','신기루 킥','급식판 반사'],'천둥 낙타 대행진',2],
  ['배지원','BAE JIWON','172 CM / 미등록',['터치 잽','컷인 훅','인사이드 킥','윙어 돌파','왼발 발리슛','감아차기','공중 회전 킥','깨 회피'],'알까기 · 초강력 슛',0],
- ['강민승','KANG MINSEUNG','170 CM / 80 KG',['주머니 잽','스냅 훅','슬리퍼 킥','급식 가로채기','특식 두 배','식판 부메랑','점프 엘보','앞머리 반격'],'급식실 · 마지막 한 판',2]
+ ['강민승','KANG MINSEUNG','170 CM / 80 KG',['주머니 잽','스냅 훅','슬리퍼 킥','황금 젓가락','더블 식판 샌드','식판 부메랑','점프 엘보','앞머리 반격'],'급식실 · 마지막 한 판',2]
 ]
 const picks=[0,1]
 let seoSlot=-1
@@ -454,6 +454,12 @@ function begin(f,k){
  if(f.char>=3)d=({3:f.char===4?.97:f.char===5?.95:1.04,5:f.char===3?.94:.81,7:f.char===4?.85:.68})[k]||d
  if(f.seo)d=({3:.98,4:1.24,7:.82})[k]||d
  f.action={kind:k,d,t:0,side:k===0?(++f.serial%2?1:-1):k===2?-1:1,contact:[.405,.49,.51,.535,.55,.49,.61,.9,f.char===1?.62:.52,.54][k]}
+ if(f.char===10&&[3,4,5,7].includes(k)){
+   const bell={3:1046,4:330,5:690,7:1320}[k]
+   sound(bell,bell*.98,.31,.17,'triangle')
+   sound(bell*1.5,bell*1.48,.36,.13,'sine',.1)
+   if(k===5){f.action.d=.93;f.action.contact=.46}
+ }
  if(f.char===8&&k===5){
    f.action.d=1.36;f.action.contact=.68
    for(const [i,h] of [587,622,740,880,740,932].entries())sound(h,h*1.014,.31,.165,'sine',.09+i*.135)
@@ -551,6 +557,7 @@ function choose(f,o,gap){
    if(gap<1.25){f.pursue=0;queue(!f.save&&f.power>=35?3:gap<1.02?0:2);return}
    f.go=1.76;return
  }
+ if(f.char===10&&gap>1.64&&gap<2.77&&!threat&&!f.save&&f.power>=20&&!(time<f.burpReady)&&rng()<.29){queue(5);return}
  if(f.char===8&&gap>1.55&&gap<3.05&&!threat&&!f.save){
    if(gap<2.16&&f.power>=35&&rng()<.53){queue(3);return}
    if(f.power>=20&&!(time<f.burpReady)&&rng()<.56){queue(5);return}
@@ -735,7 +742,7 @@ function strike(f,o){
  }
  if(f.char===10&&k===5){
    sound(1650,310,.42,.26,'triangle')
-   if(dist<=2.48)resolveHit(f,o,a)
+   if(dist<=2.85)resolveHit(f,o,a)
    return
  }
  if(k===5){
@@ -747,7 +754,8 @@ function strike(f,o){
    if(dist<=(k===10?1.26:1.01))resolveHit(f,o,a)
    return
  }
- if(f.char>=3&&k===3){if(dist<=[1.45,2.55,1.68,2.38,1.58,2.22,1.36,1.48][f.char-3])resolveHit(f,o,a);return}
+ if(f.char>=3&&k===3){if(dist<=[1.45,2.55,1.68,2.38,1.58,2.22,1.36,1.75][f.char-3])resolveHit(f,o,a);return}
+ if(f.char===10&&k===4){if(dist<=1.51)resolveHit(f,o,a);return}
  if(dist>(f.seo&&k===3?1.09:[1.095,1.04,1.27,f.char===1?.98:1.19,1.28,2.16,1.29,0,1.32,1.15][k]+stats[f.char].reach))return
  resolveHit(f,o,a)
 }
@@ -807,7 +815,7 @@ function resolveHit(f,o,a){
    // A well-timed tray reflects one attack. Recovery is punishable on a miss.
    a.result='반사당함';o.action.result='반격 성공';o.action.landed=true
    f.action=null;f.stun=.44;f.recoil=1.1;f.v=-f.dir*4
-   f.tag='반사!';f.until=time+.56;f.hp=Math.max(0,f.hp-7)
+   f.tag='반사!';f.until=time+.56;f.hp=Math.max(0,f.hp-(o.char===10?10:7))
    o.power=Math.min(100,o.power+22);o.action.t=o.action.d*.72;o.trayHit=time
    sound(1560,1410,.59,.23);sound(840,760,.81,.26);sound(6200,150,.25,.46,'noise')
    freeze=.11;shake=.163;flash=.24;crowd(1.4)
@@ -832,13 +840,21 @@ function resolveHit(f,o,a){
  a.result=guard?'막힘':'적중'
  let damage=k===10?9:k===11?16:[4,7,8,11,19,6,13,0,quake?14:10,7][k]*(pitch?1:stats[f.char].power)
  if(f.char===9&&k===5)damage*=.9
+ if(f.char===10){
+   damage+=({3:1,4:2,5:1})[k]||0
+   if([3,4,5].includes(k)){
+     f.dishHit={at:time,k,x:o.x,guard}
+     sound(guard?355:945,210,.44,.24,'triangle')
+     if(k===4){sound(128,27,.65,.67);crowd(1.7)}
+   }
+ }
  if(f.rage>time)damage*=1.14
  const trailing=f.hp<o.hp
  o.hp=guard?Math.max(Math.min(o.hp,1),o.hp-damage*.11):Math.max(0,o.hp-damage)
  f.power=Math.min(100,f.power+(k>=3?0:guard?6:14));o.power=Math.min(100,o.power+(guard?5:damage*1.55))
  awaken(o)
  if(!guard&&f.char===10&&k===3){
-   const take=Math.min(12,o.power,100-f.power)
+   const take=Math.min(16,o.power,100-f.power)
    f.power+=take;o.power-=take
    f.lunchTake={at:time,take}
    sound(790,1400,.22,.21,'triangle')

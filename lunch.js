@@ -33,20 +33,85 @@ export function lunchFX(c,screen,f,o,time){
  const [x,y]=screen(f.x,1.42,f.z||0),s=screen(f.x,.42,f.z||0)[1]-y
  c.save()
  if(!f.lunch){
-   const u=a?a.t/a.d:0
-   if(k===5||k===4){
-     const p=sin(PI*u),dist=k===5?Math.min(2.4,Math.abs(o.x-f.x)):.91
-     const [tx,ty]=screen(f.x+d*(.31+(dist-.31)*p),1.09+.27*p)
-     tray(c,tx,ty,s*(k===4?.85:.48)*ease(u*6)*ease((1-u)*6),k===5?u*PI*4*d:-.23*d)
+   const u=a?a.t/a.d:0,hit=f.dishHit,age=hit?time-hit.at:10,reflect=time-f.trayHit
+   const [ox,oy]=screen(o.x,1.14+o.alt,o.z||0)
+   const color={3:'#ffd448',4:'#ff543b',5:'#48eaff',7:'#ec8aff'}
+   function beam(x1,y1,x2,y2,w,col){
+     c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w;c.stroke()
    }
-   if(f.lunchTake){
-     const p=clamp((time-f.lunchTake.at)/.56)
-     if(p<1){
-       const [px,py]=screen(o.x+(f.x-o.x)*ease(p),1.25+.74*sin(PI*p))
-       tray(c,px,py,s*.45,.2*sin(p*9))
+   function blast(X,Y,p,col){
+     c.save();c.translate(X,Y);c.globalAlpha=1-p
+     for(let i=0;i<22;i++){
+       c.rotate(PI/11)
+       beam(s*(.13+p*.38),0,s*(.42+p*(.55+i%5*.09)),0,s*(i%2?.012:.025),i%3?col:'white')
      }
+     c.beginPath();c.arc(0,0,s*(.23+p*.55),0,PI*2);c.lineWidth=.044*s;c.strokeStyle=col;c.stroke();c.restore()
    }
-   if(k===7)sparkle(c,x+d*.13*s,y-.012*s,s*.14*sin(u*PI))
+   function label(str,X,col){
+     c.save();c.font='italic 1000 '+H*.042+'px sans-serif';c.textAlign='center'
+     const w=c.measureText(str).width+H*.065
+     c.translate(Math.max(w/2+6,Math.min(W-w/2-6,X)),H*.796);c.rotate(-.05)
+     c.fillStyle='#08091af7';c.fillRect(-w/2,-H*.045,w,H*.084)
+     c.fillStyle=col;c.fillRect(-w/2,H*.031,w,H*.008);c.fillText(str,0,H*.014);c.restore()
+   }
+   if(k===3){
+     const p=ease(u/a.contact),back=ease((u-a.contact)/(1-a.contact))
+     const dist=Math.min(1.75,Math.abs(o.x-f.x))
+     const tx=x+d*s*(.37+(dist-.37)*p*(1-back)),ty=y+s*(.24-.48*back)
+     c.save();c.lineCap='round';c.globalAlpha=ease(u*7)*(1-ease((u-.88)/.12))
+     for(const sign of [-1,1]){
+       const ax=x+d*.15*s,ay=y+(.19+sign*.06)*s,by=ty+sign*s*(.055+.29*(1-ease((u-.31)/.22)))
+       beam(ax,ay,tx,by,.076*s,'#743416');beam(ax,ay,tx,by,.055*s,'#ffb624')
+       beam(ax,ay-.014*s,tx,by-.014*s,.018*s,'#fffabb')
+       sparkle(c,tx,by,.065*s)
+     }
+     c.restore()
+   }
+   if(k===4){
+     const p=ease(u/a.contact),back=ease((u-a.contact)/.45),X=x+d*Math.min(Math.abs(ox-x),1.51*s)
+     c.save();c.globalAlpha=ease(u*6)*(1-back)
+     c.fillStyle='#23002355';c.fillRect(0,0,W,H)
+     for(const side of [-1,1]){
+       const Y=oy+side*s*(.24+1.08*(1-p)+back*.9)
+       for(let i=-4;i<=4;i++)beam(X+i*s*.118,Y,X+i*s*.118,Y+side*s*(.46+.12*(i%3)),.044*s,'#ffad3177')
+       tray(c,X,Y,s*1.16,side*(.12+.35*(1-p)))
+     }
+     c.restore()
+   }
+   if(k===5){
+     const dist=Math.min(2.85,Math.abs(o.x-f.x))
+     const arc=v=>{
+       const p=v<a.contact?v/a.contact:1-(v-a.contact)/(1-a.contact)
+       return [x+d*s*(.27+(dist-.27)*ease(p)),y+s*(.3-.36*sin(2*PI*v))]
+     }
+     c.save();c.globalAlpha=ease(u*7)*(1-ease((u-.83)/.17))
+     for(let i=12;i>0;i--){
+       const [px,py]=arc(Math.max(0,u-i*.021)),[nx,ny]=arc(Math.max(0,u-(i-1)*.021))
+       for(let j=-1;j<=1;j++)beam(px,py+j*s*.105,nx,ny+j*s*.105,s*.008*(14-i),j?'#13dfffa8':'#fff')
+     }
+     const [tx,ty]=arc(u);tray(c,tx,ty,s*.83,u*PI*5*d);c.restore()
+   }
+   if(k===7&&a.t>.045&&a.t<.42){
+     c.save();c.translate(x+d*s*.28,y+s*.21);c.scale(d,1)
+     for(let i=0;i<3;i++){
+       c.beginPath();c.ellipse(0,0,s*(.28+i*.08),s*(.54+i*.08),0,-1.5,1.5)
+       c.strokeStyle=i===1?'#fff':color[7];c.lineWidth=s*.023;c.globalAlpha=sin(PI*u);c.stroke()
+     }
+     c.restore();sparkle(c,x+d*s*.1,y-.02*s,s*.29*sin(PI*u))
+   }
+   if(reflect<.57){
+     blast(x+d*.34*s,y+.27*s,reflect/.57,color[7]);label('앞머리 반격!  −10',x,color[7])
+   }else if(age<.65){
+     const [X,Y]=screen(hit.x,1.1),p=clamp(age/.56)
+     if(!hit.guard&&hit.k===3){
+       const tx=X+(x-X)*ease(p),ty=Y-s*.64*sin(PI*p)
+       tray(c,tx,ty,s*.54*(1-ease((p-.77)/.23)),p*PI*2)
+     }
+     blast(X,Y,p,hit.guard?'#aaa':color[hit.k])
+     label(hit.guard?'가드!':hit.k===3?'게이지 획득  +'+Math.floor(f.lunchTake.take):hit.k===4?'더블 압착!':'부메랑 적중!',X,hit.guard?'#ddd':color[hit.k])
+   }else if(color[k]&&!a.done&&(k!==7||a.t<.42)){
+     label(({3:'황금 젓가락',4:'더블 식판 샌드',5:'식판 부메랑',7:'앞머리 반격'})[k],x,color[k])
+   }
    c.restore();return
  }
  const e=(a,b)=>ease((t-a)/b),drop=clamp((t-2.22)/.99),fade=1-e(4.05,.66)
