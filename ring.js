@@ -1,4 +1,4 @@
-import {printKit,palettes,crest,path,linear,cover,young,team,front,siheon,jin,jiwon,minseung,duo} from './gear.js'
+import {printKit,palettes,crest,path,linear,cover,young,team,front,siheon,jin,jiwon,minseung,duo,sponsor} from './gear.js'
 import {paint} from './ink.js'
 import * as T from './three.js'
 const v=(...a)=>new T.Vector3(...a), pi=Math.PI, {sin,cos}=Math
@@ -26,7 +26,7 @@ function ring(){
  for(let i=0;i<80000;i++){c.fillStyle='rgba(3,9,24,.14)';c.fillRect(Math.random()*1536,Math.random()*1536,2,2)}
  c.translate(768,768);c.strokeStyle='#202636';c.lineWidth=14
  for(let r of [340,370,687]){c.beginPath();for(let i=0;i<=8;i++)c.lineTo(r*cos((i+.5)*pi/4),r*sin((i+.5)*pi/4));c.stroke()}
- c.transform(1,0,-.19,1,0,0);c.textAlign='center';c.font='138px impact';c.fillStyle='#151f30';c.fillText('CAGE',0,-8);c.fillText('LEGENDS',0,132)
+ c.transform(1,0,-.19,1,0,0);c.textAlign='center';c.font='138px impact';c.fillStyle='#151f30';c.fillText('INCOM',0,-8);c.fillText('MMA',0,132)
  })
  let mat=mesh(scene,new T.PlaneGeometry(9,9),new T.MeshStandardMaterial({map:floor}));mat.rotation.x=-pi/2;mat.receiveShadow=true
  let net=flat(texture(512,320,c=>{c.strokeStyle='#020617';c.lineWidth=2;for(let i=-320;i<840;i+=22){c.moveTo(i,0);c.lineTo(i+320,320);c.moveTo(i,0);c.lineTo(i-320,320)}c.stroke()}))
@@ -37,9 +37,19 @@ function ring(){
  crowd.opacity=.55
  let glare=flat(texture(512,128,c=>{for(let x=56;x<480;x+=50){let g=c.createRadialGradient(x,64,6,x,64,58);g.addColorStop(0,'white');g.addColorStop(.2,'#c5e6ffab');g.addColorStop(1,'#458aff00');c.fillStyle=g;c.fillRect(x-58,0,116,128)}}))
  glare.blending=T.AdditiveBlending
+ const sign=new T.Texture(sponsor)
+ sign.colorSpace=T.SRGBColorSpace;sign.anisotropy=4
+ if(sponsor.naturalWidth)sign.needsUpdate=true
+ else sponsor.addEventListener('load',()=>sign.needsUpdate=true,{once:true})
+ const ad=new T.MeshBasicMaterial({map:sign,fog:false,color:0xdde4f2})
  for(let j=-2;j<=2;j++){
  let wall=add(scene,new T.Group());wall.rotation.y=j*pi/4
  mesh(wall,new T.PlaneGeometry(3.16,2.08),net,0,1.04,-3.8)
+ if(j!==0){
+ const width=1.78,ht=width/3,level=1.16,offset=.19*Math.sign(j)
+ mesh(wall,new T.BoxGeometry(width+.075,ht+.075,.054),0x0a1022,offset,level,-3.73)
+ mesh(wall,new T.PlaneGeometry(width,ht),ad,offset,level,-3.697)
+ }
  let color=j<0?0x009aff:0xf11636
  for(let y of [.08,2.08])oval(wall,0x111625,0,y,-3.8,.065,3.2,.065,cyl).rotation.z=pi/2
  for(let s of [-1,1]){
@@ -48,7 +58,7 @@ function ring(){
  }
  fans.push(mesh(wall,new T.PlaneGeometry(6.8,3.7),crowd,0,1.33,-8))
  mesh(wall,new T.PlaneGeometry(6,1.6),glare,0,3.22,-7.7)
- let banner=flat(texture(1024,64,c=>{c.fillStyle=j<0?'#0056a8':'#ac0820';c.fillRect(0,0,1024,64);c.font='42px impact';c.fillStyle='white';c.fillText('   ///   CAGE LEGENDS      ///   FESTIVAL MATCH      ///   CAGE LEGENDS',0,50)}))
+ let banner=flat(texture(1024,64,c=>{c.fillStyle=j<0?'#0056a8':'#ac0820';c.fillRect(0,0,1024,64);c.font='42px impact';c.fillStyle='white';c.fillText('   ///   INCOM MMA      ///   FESTIVAL MATCH      ///   INCOM MMA',0,50)}))
  banner.opacity=.52;mesh(wall,new T.PlaneGeometry(6,.26),banner,0,.27,-7.2)
  wall.traverse(o=>o.castShadow=false)
  }

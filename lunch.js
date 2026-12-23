@@ -135,7 +135,7 @@ export function lunchFX(c,screen,f,o,time){
  for(const at of [1.21,5.27])sparkle(c,x+d*.101*s,y-.024*s,s*.16*sin(PI*e(at,.57)))
  c.fillStyle='#060916';c.fillRect(0,0,W,H*.08);c.fillRect(0,H*.91,W,H*.09)
  c.font='italic 900 '+H*.038+'px sans-serif';c.fillStyle='#ffd35c';c.textAlign='left'
- c.fillText('CL   /   LUNCH BREAK',.04*W,.055*H)
+ c.fillText('INCOM MMA   /   LUNCH BREAK',.04*W,.055*H)
  c.textAlign='right';c.fillText('12 : 30',W*.96,H*.055)
  c.textAlign='center';c.fillStyle='white'
  c.fillText(t<1.85?'강민승   /   급식실 · 마지막 한 판':t<3.21?'오늘의 특식은…':t<4.66?'초대형 식판 드롭!':'앞머리는 무사합니다.',W*.5,H*.969)

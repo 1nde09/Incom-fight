@@ -130,7 +130,7 @@ export function goalCinema(c,screen,f){
  }
  c.fillStyle='#040812';c.fillRect(0,0,W,H*.078);c.fillRect(0,H*.912,W,H*.088)
  c.font='italic 900 '+H*.038+'px sans-serif';c.fillStyle='#9bffb3'
- c.textAlign='left';c.fillText('CL   /   FINAL  KICK',W*.034,H*.055)
+ c.textAlign='left';c.fillText('INCOM MMA   /   FINAL  KICK',W*.034,H*.055)
  c.textAlign='right';c.fillText(t<5.16?'90′ + 3':'GOAL  CHECK',W*.966,H*.055)
  c.textAlign='center';c.fillStyle='white';c.font='italic 900 '+H*.044+'px sans-serif'
  c.fillText(t<1.8?'배지원   /   윙어 돌파':t<3.28?'다리 사이로 쏙!':t<5.16?'왼발 슛!':t<5.8?'막았다…?':t<6.99?'골대 뒤까지 뚫었습니다!':'골키퍼도 함께 골인!',W/2,H*.971)

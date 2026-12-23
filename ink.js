@@ -1,4 +1,4 @@
-import {path,linear,printKit,palettes,crest,cover as atlas,young as seoFace,team,front,siheon,jin,jiwon,minseung,duo} from './gear.js'
+import {path,linear,printKit,palettes,crest,cover as atlas,young as seoFace,team,front,siheon,jin,jiwon,minseung,duo,sponsor} from './gear.js'
 // Project the live 3D rig into cel-shaded shapes on software-rendered devices.
 
 const stadium=new Image()
@@ -86,7 +86,20 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    let w=Math.max(W,H*1.7)*Math.max(1.24,mag)
    const offset=Math.min(.10,Math.max(-.10,mid*.032))
    const depth=Math.min(.12,Math.max(0,(camHeight-1.25)*.072))
-   c.drawImage(stadium,(W-w)/2-offset*W+shake*H*.04,(1-Math.max(1.16,mag))*.4*H-depth*H*.65,w,H*Math.max(1.16,mag))
+   const h=H*Math.max(1.16,mag),left=(W-w)/2-offset*W+shake*H*.04,top=(H-h)*.4-depth*H*.65
+   c.drawImage(stadium,left,top,w,h)
+   if(sponsor.naturalWidth){
+     c.save()
+     const bw=Math.min(w*.174,h*.52),bh=bw/3
+     for(const side of [-1,1]){
+       const x=left+w*(.5+side*.271),y=top+h*.397
+       c.fillStyle='#020614';c.fillRect(x-bw/2-3,y-bh/2-3,bw+6,bh+6)
+       c.globalAlpha=.92;c.drawImage(sponsor,x-bw/2,y-bh/2,bw,bh)
+     }
+     c.restore()
+   }
+   c.save();c.translate(left+w*.5,top+h*.708);c.scale(1,.39);c.transform(1,0,-.18,1,0,0)
+   c.fillStyle='#0c142990';c.textAlign='center';c.font=h*.103+'px impact';c.fillText('INCOM MMA',0,0);c.restore()
  }
  if(!school&&!layer)for(let i=0;i<18;i++){
    let x=(i*577%997)/997*W,y=(.32+.15*Math.sin(i*71))*H
@@ -148,7 +161,7 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
      c.fillStyle=light;c.fillRect(-w*.51,-h*i,w*1.02,w*.19)
    }
    c.save();c.translate(0,-h*.49);c.scale(side,1);c.rotate(-pi*.5)
-   c.fillStyle='#dde9fe';c.font=w*.62+'px impact';c.textAlign='center';c.fillText('CAGE  LEGENDS',0,w*.2)
+   c.fillStyle='#dde9fe';c.font=w*.62+'px impact';c.textAlign='center';c.fillText('INCOM  MMA',0,w*.2)
    c.restore()
    c.restore()
  }

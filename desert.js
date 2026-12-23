@@ -118,7 +118,7 @@ export function caravan(c,screen,f,o){
  c.fillStyle='#090614';c.fillRect(0,0,W,H*.117);c.fillRect(0,H*.895,W,H*.105)
  c.textAlign='center';c.fillStyle='#ffca53';c.font='italic '+H*.052+'px kr'
  c.fillText('천둥 낙타 대행진',W/2,H*.083)
- c.font='italic '+H*.045+'px impact';c.fillText('C A G E    /    D E S E R T   R U S H',W/2,H*.967)
+ c.font='italic '+H*.045+'px impact';c.fillText('INCOM MMA    /    D E S E R T   R U S H',W/2,H*.967)
  if(t>4.86){
    c.globalAlpha=ease((t-4.86)/.33);c.fillStyle='#0a061998';c.fillRect(0,H*.29,W,H*.4)
    c.font='italic '+H*.205+'px impact';c.fillStyle='#ffbc27';c.fillText('K.O.',W*.5,H*.515)

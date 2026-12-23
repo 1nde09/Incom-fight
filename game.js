@@ -283,7 +283,7 @@ function introHTML(){
    return [name,en,height,mass==='POWER'?'미등록':mass,styles[n],moves[[8,8,3,5,7,3,3,5,5,5,3][n]],finish]
  })
  const portraits=info.map(([name,en],i)=>'<div class="cornerPhoto side'+i+'"><div class="headshot art'+picks[i]+'"></div><div class="identity">'+name+'<small>'+en+'</small></div></div>')
- return '<div class="tape">'+portraits[0]+'<div class="bio"><div class="network">CAGE <em>LEGENDS</em>　 /　 LIVE</div><h2>TALE OF THE TAPE</h2>'+
+ return '<div class="tape">'+portraits[0]+'<div class="bio"><div class="network">INCOM <em>MMA</em>　 /　 LIVE</div><h2>TALE OF THE TAPE</h2>'+
  ['신장','체중','스타일','주요 기술','피니시'].map((title,j)=>comparison(title,info[0][j+2],info[1][j+2])).join('')+
  '<div class="rules">'+roundSeconds+'초　×　최대 '+roundLimit+'라운드</div></div>'+portraits[1]+'</div>'
 }
@@ -297,7 +297,7 @@ function showResult(){
  state='result'
  const total=players.map((f,i)=>Object.fromEntries(Object.keys(cards[0][i]).map(key=>[key,cards.reduce((v,p)=>key==='best'?Math.max(v,p[i][key]):v+p[i][key],0)])))
  const line=players.map(f=>f.name+'　'+(finale?Math.ceil(f.hp)+' HP':points(f.id).toFixed(1)+'점')).join('　　 ')
- modal('<div class="recap"><small>CAGE LEGENDS　 /　 '+round+'R　 /　 '+(finale?'K.O.':'판정')+'</small><h1>'+(winner?winner.name+' 승리':'무승부')+'</h1><div>'+line+'</div><div id="reportTabs"></div><div id="reportBody"></div></div>',[['재대결',start],['메인 화면',leave]])
+ modal('<div class="recap"><small>INCOM MMA　 /　 '+round+'R　 /　 '+(finale?'K.O.':'판정')+'</small><h1>'+(winner?winner.name+' 승리':'무승부')+'</h1><div>'+line+'</div><div id="reportTabs"></div><div id="reportBody"></div></div>',[['재대결',start],['메인 화면',leave]])
  const tabs=$('#reportTabs')
  for(const [i,pair] of [...cards,total].entries()){
    const tab=document.createElement('button')

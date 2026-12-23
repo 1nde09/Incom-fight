@@ -7,9 +7,9 @@ header{left:3.4%;font:2.15vmin impact;letter-spacing:.16em;gap:1.5vmin;text-shad
 i{display:block;width:3.4vmin;height:2.4vmin;transform:skew(-25deg);background:repeating-linear-gradient(90deg,#ff2036 0 24%, transparent 24% 36%)}
 nav{right:3.4%;gap:1vmin;z-index:3}button{cursor:pointer;color:inherit;background:none;border:0;font:inherit;transition:.16s;display:inline-grid;place-items:center}button:hover{filter:brightness(1.25);color:#ff4955}button:active{scale:.94}svg{width:2.8vmin;stroke:currentColor;stroke-width:1.8;fill:none}
 nav button,#pause{width:5.4vmin;height:5.4vmin;border:1px solid #ffffff54;background:#07101bc9;border-radius:50%}
-#logo{position:absolute;left:50%;top:21%;transform:translateX(-50%) skew(-10deg) rotate(-4deg);text-align:center;font: min(13vw,23vh)/1 impact;letter-spacing:-.035em;filter:drop-shadow(.2vmin .55vmin 0 #130207) drop-shadow(0 1vmin 2vmin #000a)}
+#logo{position:absolute;left:50%;top:21%;transform:translateX(-50%) skew(-10deg) rotate(-4deg);text-align:center;font: min(11vw,19.5vh)/1 impact;letter-spacing:-.035em;filter:drop-shadow(.2vmin .55vmin 0 #130207) drop-shadow(0 1vmin 2vmin #000a)}
 #logo div{background:linear-gradient(#fff 35%,#edf2f6 53%,#a5abb4 94%);background-clip:text;color:transparent;-webkit-text-stroke:.12vmin white;padding:0 .08em}
-#logo div+div{font-size:.72em;background-image:linear-gradient(#ff4550,#f50521 52%,#b60016);-webkit-text-stroke:.1vmin #ff2436;margin-top:-.02em}
+#logo div+div{font-size:1.04em;letter-spacing:.035em;background-image:linear-gradient(#ff4550,#f50521 52%,#b60016);-webkit-text-stroke:.1vmin #ff2436;margin-top:-.02em}
 #logo svg{width:104%;position:absolute;left:-2%;top:98%;stroke:none}
 .profile{position:absolute;bottom:9%;left:6%;display:grid;justify-items:start;text-shadow:0 3px 10px #000;transform:skew(-8deg)}
 .blue{--c:var(--blue)}.profile.blue{right:6%;left:auto;justify-items:end}

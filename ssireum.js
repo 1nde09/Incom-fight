@@ -60,7 +60,7 @@ export function jangsaFX(c,screen,f,o){
    c.fillStyle='#ffdb73';c.font='italic 1000 '+H*.091+'px sans-serif';c.textAlign='center';c.fillText('천하장사 이승준',0,H*.031);c.restore()
  }
  c.fillStyle='#100d16';c.fillRect(0,0,W,.075*H);c.fillRect(0,.914*H,W,.086*H)
- c.font='italic 900 '+H*.038+'px sans-serif';c.fillStyle='#ffda68';c.textAlign='left';c.fillText('CL   /   씨름 특집',W*.03,H*.053)
+ c.font='italic 900 '+H*.038+'px sans-serif';c.fillStyle='#ffda68';c.textAlign='left';c.fillText('INCOM MMA   /   씨름 특집',W*.03,H*.053)
  c.textAlign='right';c.fillText(t<5.2?'황소 대회전':'한판승   /   K.O.',W*.97,H*.053)
  c.fillStyle='white';c.font='900 '+H*.043+'px sans-serif';c.textAlign='center'
  c.fillText(t<1.38?'샅바 잡고!':t<2.48?'번쩍 들어 올립니다!':t<3.31?'한 바퀴!':t<4.56?'두 바퀴!':t<5.2?'과연…?!':t<6.26?'그대로 메치기!':t<7.61?'우승 상품이 직접 걸어옵니다!':'잠깐, 누가 우승한 거죠?',W*.5,H*.973)

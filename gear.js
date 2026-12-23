@@ -66,3 +66,6 @@ export const jin=typeof Image==='undefined'?null:new Image()
 if(jin)jin.src='jin.webp'
 export const siheon=typeof Image==='undefined'?null:new Image()
 if(siheon)siheon.src='siheon.webp'
+
+export const sponsor=typeof Image==='undefined'?null:new Image()
+if(sponsor)sponsor.src='incom.webp'

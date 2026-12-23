@@ -79,7 +79,7 @@ export function drawReview(c,screen,hand,f){
    c.fillStyle='#ffcb35';c.fillRect(w*.025,h*.87,w*.95*(t-5.08)/2.04,5*S)
  }
  c.fillStyle='#05070e';c.fillRect(0,0,w,h*.093);c.fillRect(0,h*.90,w,h*.1)
- text('CL   /   FULL COUNT',w*.037,h*.064,29,'#fff','impact','left')
+ text('INCOM MMA   /   FULL COUNT',w*.037,h*.064,29,'#fff','impact','left')
  text('3 B    2 S    2 OUT',w*.963,h*.064,28,'#ffc643','impact','right')
  const caption=t<2.3?'딱승현   /   마지막 한 구':t<3.56?'구속 측정 불가':t<5.08?'중계석 카메라  01':t<7.12?'비디오 판독 중':'판독 결과   /   공은 볼, 선수는 아웃!'
  text(caption,w/2,h*.968,32,'#fff','kr')
