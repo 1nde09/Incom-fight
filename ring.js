@@ -272,9 +272,9 @@ function dress(m,f){
    w.band.material.color.set(n===9?'#ffbd18':trim)
    for(const l of m.limbs){
      l.foot.userData.outsole.color.set(n===9?0xffbe21:trim)
-     l.shin.material=n===0||n===7||n===8||n===10?w.knee:mats[skin]
+     l.knee.material[1]=n===0||n===7||n===8||n===10?w.knee:mats[skin]
      l.sleeve.material=n===0?w.collar:w.edge
-     l.upper.material=n===2?mats[skin]:w.sleeves
+     l.upper.visible=n!==2
      l.sleeve.visible=n!==2
    }
    ;[m.torso.material,m.limbs[0].thigh.material,w.sleeves].forEach((mat,i)=>{
@@ -330,9 +330,10 @@ function muscle(parent,mat,r,profile){
 }
 // Sweep one continuous surface over each articulated joint. The outside
 // of the bend follows the bone while the inside contracts into a crease.
-const elbowRows=[[-.65,.056],[-.52,.075],[-.39,.081],[-.25,.077],[-.16,.069],[-.083,.063],[0,.061],[.083,.062],[.17,.069],[.27,.072],[.38,.067],[.53,.058],[.70,.049]]
-const kneeRows=[[-.268,.076],[-.214,.089],[-.157,.088],[-.092,.091],[0,.093],[.09,.088],[.18,.081],[.215,.082],[.23,.073]]
-const radialSteps=18
+const elbowRows=[[-.86,.001],[-.81,.027],[-.78,.041],[-.75,.048],[-.72,.053],[-.69,.058],[-.65,.063],[-.52,.072],[-.39,.081],[-.25,.077],[-.16,.069],[-.083,.063],[0,.061],[.083,.062],[.17,.069],[.27,.072],[.38,.067],[.53,.058],[.65,.052],[.79,.045],[.91,.041],[1,.02]]
+const kneeRows=[[-.42,.052],[-.32,.079],[-.22,.086],[-.16,.088],[-.10,.089],[-.05,.091],[0,.092],[.05,.091],[.10,.087],[.16,.081],[.22,.076],[.25,.073],[.31,.072],[.38,.068],[.48,.06],[.62,.05],[.77,.044],[.93,.04],[1,.035]]
+const radialSteps=24
+const sectionCircle=Array.from({length:radialSteps},(_,i)=>[cos(2*pi*i/radialSteps),sin(2*pi*i/radialSteps)])
 function jointMesh(root,mat,profile){
  const g=new T.BufferGeometry(),n=radialSteps
  const data=new Float32Array(n*profile.length*3),index=[]
@@ -346,23 +347,32 @@ function jointMesh(root,mat,profile){
  o.frustumCulled=false
  return o
 }
-const strongArm=elbowRows.map(([at,r])=>[at,r*(at<-.12?1.22:at>.15?.89:1)])
+// A continuous deltoid and biceps profile instead of two overlapping round caps.
+const strongArm=[[-1.38,.001],[-1.34,.033],[-1.25,.057],[-1.12,.07],[-.96,.075],[-.83,.076],[-.65,.075],[-.52,.081],[-.39,.085],[-.25,.078],[-.16,.069],[-.083,.062],[0,.058],[.083,.059],[.17,.063],[.27,.064],[.38,.061],[.53,.053],[.65,.044],[.79,.038],[.91,.033],[1,.028]]
 function bendSurface(o,profile,a,b,d,w){
  if(useInk)return
  const along=b.clone().sub(a).normalize(),out=d.clone().sub(b).normalize()
  const side=along.clone().cross(out)
  if(side.lengthSq()<1e-8)side.crossVectors(along,Math.abs(along.z)<.9?v(0,0,1):up)
  side.normalize()
- const bend=1-along.dot(out), normal=v(),tangent=v(),center=v()
+ const bend=1-T.MathUtils.clamp(along.dot(out),-1,1), normal=v(),tangent=v(),center=v()
+ const half=profile===kneeRows?.175:.228
+ const sweep=Math.acos(1-bend)
+ const origin=a.clone().lerp(b,1-half),target=b.clone().lerp(d,half)
  const g=o.geometry,p=g.attributes.position
  let k=0
  for(const [s,r] of profile){
-   center.lerpVectors(b,s<0?a:d,Math.abs(s))
-   tangent.lerpVectors(along,out,smooth((s+.205)/.41)).normalize()
+   // The outer skin follows a rounded bend; the inside folds towards the crease.
+   const t=T.MathUtils.clamp((s+half)/(2*half),0,1)
+   if(t>0&&t<1){
+     center.copy(origin).multiplyScalar((1-t)**2).addScaledVector(b,2*t*(1-t)).addScaledVector(target,t*t)
+   }else center.lerpVectors(b,s<0?a:d,Math.abs(s))
+   tangent.copy(along).applyAxisAngle(side,sweep*t)
    normal.crossVectors(side,tangent)
+   const compression=1-Math.min(.78,bend*.45)*Math.exp(-s*s/(half*half*1.35))
    for(let j=0;j<radialSteps;j++){
-     const angle=2*pi*j/radialSteps,x=cos(angle)*r*w
-     const y=sin(angle)*r*w*(1-.31*bend*Math.max(0,sin(angle))*Math.exp(-s*s*46))
+     const x=sectionCircle[j][0]*r*w,sine=sectionCircle[j][1]
+     const y=sine*r*w*(sine>0?compression:1+.08*bend*Math.sin(t*pi))
      p.setXYZ(k++,center.x+x*side.x+y*normal.x,center.y+x*side.y+y*normal.y,center.z+x*side.z+y*normal.z)
    }
  }
@@ -502,7 +512,7 @@ function make(id){
  const band=muscle(root,fabric(),.104*w,[[-1,.93],[-.84,1],[.84,1],[1,.93]])
  let torso=sportswear(body,shirt,[[-.063,.095,.14],[.01,.127,.163],[.065,.121,.152],[.104,.124,.158],[.19,.133,.176,.004],[.245,.137,.18],[.315,.149,.207,.008],[.36,.154,.218,.008],[.415,.138,.224],[.454,.117,.201],[.48,.089,.14],[.497,.079,.105],[.508,0,0]])
  torso.scale.set(w,1,w)
- const neck=oval(body,skin,0,.502,0,.081,.121,.09)
+ const neck=loft(body,skin,[[.439,.071,.089],[.484,.078,.095],[.52,.073,.084,.012],[.574,.079,.084,.03],[.611,.069,.075,.035],[.641,.001,.001,.04]])
  oval(body,black,0,.478,0,.102,.042,.135)
  oval(body,collar,0,.497,0,.099,.011,.126)
  let hips=oval(root,kneeCloth,0,0,0,.145*w,.143,.18*w)
@@ -526,18 +536,21 @@ function make(id){
  function makeMaterial(color,specular){return new T.MeshPhongMaterial({color,specular,shininess:22})}
  let limbs=[-1,1].map(s=>{
    const {glove,foot}=shoeAndGlove(root,s,id)
-   const thigh=sportswear(root,shorts,[[-1,.045*w,.044*w],[-.93,.098*w,.087*w],[-.7,.119*w,.105*w],[-.36,.117*w,.104*w],[.38,.108*w,.092*w],[.78,.102*w,.093*w],[.98,.104*w,.098*w],[1,.079*w,.07*w]],true)
-   const shin=muscle(root,skin,.067*w,[[-1,0],[-.91,.77],[-.67,.95],[-.42,1.09],[-.14,.97],[.4,.66],[.88,.6],[1,0]])
-   const upper=sportswear(root,sleeves,[[-1,0,.01],[-.95,.029*w,.029*w],[-.82,.055*w,.055*w],[-.5,.078*w,.079*w],[-.1,.092*w,.092*w],[.32,.092*w,.096*w],[.72,.086*w,.086*w],[1,.084*w,.084*w]],true)
+   const thigh=sportswear(root,shorts,[[-1,.045*w,.044*w],[-.93,.098*w,.087*w],[-.7,.119*w,.105*w],[-.36,.117*w,.104*w],[.38,.108*w,.092*w],[.78,.102*w,.093*w],[.98,.104*w,.098*w],[.997,.079*w,.07*w],[1,0,0]],true)
+
+   const upper=sportswear(root,sleeves,[[-1,0,.01],[-.95,.029*w,.029*w],[-.82,.055*w,.055*w],[-.5,.078*w,.079*w],[-.1,.092*w,.092*w],[.32,.092*w,.096*w],[.72,.086*w,.086*w],[.978,.084*w,.084*w],[1,0,0]],true)
    const arm=jointMesh(root,skin,elbowRows)
-   const knee=jointMesh(root,kneeCloth,kneeRows)
-   const cuff=(mat,r)=>muscle(root,mat,r*w,[[-1,.7],[-.91,1],[.91,.94],[1,.68]])
+   const knee=jointMesh(root,[kneeCloth,mats[skin]],kneeRows)
+   const seam=radialSteps*6*kneeRows.findIndex(row=>row[0]===.22)
+   knee.geometry.addGroup(0,seam,0)
+   knee.geometry.addGroup(seam,knee.geometry.index.count-seam,1)
+   const cuff=(mat,r)=>muscle(root,mat,r*w,[[-1,0],[-.98,.86],[-.83,1],[.83,.96],[.98,.85],[1,0]])
    const contact=mesh(root,new T.PlaneGeometry(.53,.26),flat(shadowTex))
    contact.rotation.x=-pi/2;contact.castShadow=false
-   return {s,foot,glove,thigh,contact,trim:cuff(edge,.107),shin,knee,sock:cuff(sock,.064),upper,sleeve:cuff(pad,.089),arm,wrist:cuff(cloth,.064),wrap:cuff(pad,.066),anklet:cuff(edge,.068),anchor:null}
+   return {s,foot,glove,thigh,contact,trim:cuff(edge,.107),knee,sock:cuff(sock,.064),upper,sleeve:cuff(pad,.089),arm,wrist:cuff(cloth,.064),wrap:cuff(pad,.066),anklet:cuff(edge,.068),anchor:null}
  })
  // A cool overhead rim, with warmer bounce from the red corner.
- const shaded=new Set([seoHead.map,seoHead.duo])
+ const shaded=new Set([seoHead.map,seoHead.duo,kneeCloth])
  root.traverse(o=>{if(o.material?.isMeshPhongMaterial)shaded.add(o.material)})
  for(const mat of shaded){
    mat.onBeforeCompile=shader=>{
@@ -639,8 +652,8 @@ function poseTarget(m,f,time){
  head.position.set(seo?.078:.049,seo?.672:.641,0)
  head.scale.set(seo?1.015:id?1.12:1.025,1.055,seo?1.01:id?1.19:1.038)
  const portrait=likeness(f.char)
- m.neck.position.x=portrait?(seo?.038:.021):0
- m.neck.scale.x=portrait?.067:.081
+ m.neck.position.x=seo?.019:.005
+ m.neck.scale.x=m.neck.scale.z=seo?1.14:fresh?.78+.2*build:id?1.08:1
  sh.custom.visible=!!portrait
  if(portrait){
    sh.h.visible=m.normal.visible=false
@@ -830,7 +843,7 @@ function poseTarget(m,f,time){
  }
  for(let l of limbs){
  let {s,foot,glove}=l,active=side===s,leg=kick&&active?extension:0
- let hip=v(.04*s,0,s*.1).applyAxisAngle(up,basic?hips.rotation.y:0).add(hips.position),target=x+root.scale.x*s*stance
+ let hip=v(.034*s,0,s*.092*(fresh?build:seo?.88:bodyRatio)).applyAxisAngle(up,basic?hips.rotation.y:0).add(hips.position),target=x+root.scale.x*s*stance
  if(swing)hip.lerp(v(.015*s,h,.108*s).applyAxisAngle(up,swing.hips),swing.scale)
  // Lock each planted foot to the mat until the next stride.
  if(l.anchor===null||f.reset||!mobile){l.anchor=target;l.step=null}
@@ -931,17 +944,17 @@ function poseTarget(m,f,time){
    l.contact.position.set(ankle.x+.04,.006-root.position.y/root.scale.y,ankle.z)
    l.contact.material.opacity=.86*(1-smooth((ankle.y-.093+root.position.y)/.19))
  }
- garment(l.thigh,hip,hip.clone().lerp(knee,.72),.062)
+ garment(l.thigh,hip.clone().lerp(knee,-.14),hip.clone().lerp(knee,.85),0)
  segment(l.trim,hip.clone().lerp(knee,.805),hip.clone().lerp(knee,.857),.002)
- segment(l.shin,knee,ankle);bendSurface(l.knee,kneeRows,hip,knee,ankle,fresh?build:seo?.8:id?1.155:1);const sockTop=longSock[f.char]?.84:.39
+ bendSurface(l.knee,kneeRows,hip,knee,ankle,fresh?build:seo?.8:id?1.155:1);const sockTop=longSock[f.char]?.84:.39
  segment(l.sock,ankle,ankle.clone().lerp(knee,sockTop),.01)
  segment(l.anklet,ankle.clone().lerp(knee,sockTop-.056),ankle.clone().lerp(knee,sockTop),.002)
- for(const part of [l.shin,l.thigh,l.trim,l.sock,l.anklet])part.scale.x=part.scale.z=fresh?ratio:seo?.80:bodyRatio
+ for(const part of [l.thigh,l.trim,l.sock,l.anklet])part.scale.x=part.scale.z=fresh?ratio:seo?.80:bodyRatio
  if(longSock[f.char]){
    for(const part of [l.sock,l.anklet]){part.scale.x*=1.25;part.scale.z*=1.25}
  }
- for(const part of [l.upper,l.sleeve])part.scale.x=part.scale.z=fresh?ratio:seo?1.91:bodyRatio
- let shoulder=v(.003,seo?.347:.397,s*(fresh?.19*build:seo?.386:id?.232:.19)).applyQuaternion(body.quaternion).add(body.position)
+ for(const part of [l.upper,l.sleeve])part.scale.x=part.scale.z=fresh?ratio:bodyRatio
+ let shoulder=v(.003,seo?.347:.397,s*(fresh?.168*build:seo?.316:id?.206:.168)).applyQuaternion(body.quaternion).add(body.position)
  let punch=k<8&&!kick&&active&&k!==5&&!belly&&k!==6&&k!==7?extension:0
  let hand=v(.344+s*.074-.11*g+.021*sin(phase+s),1.355+.102*g+.024*breath-.085*wind,s*(.155-.063*g))
  hand.x+=resting*(s===1?lead:-.018)+.012*resting*sin(phase*1.6+s)
@@ -1080,10 +1093,11 @@ function poseTarget(m,f,time){
    segment(m.uniform.band,shoulder.clone().lerp(elbow,.22),shoulder.clone().lerp(elbow,.41),0)
    m.uniform.band.scale.x=m.uniform.band.scale.z=fresh?ratio:bodyRatio
  }
- let end=shoulder.clone().lerp(elbow,.37)
- garment(l.upper,shoulder,end,.082)
+ garment(l.upper,shoulder.clone().lerp(elbow,-.26),shoulder.clone().lerp(elbow,.61),0)
  segment(l.sleeve,shoulder.clone().lerp(elbow,.57),shoulder.clone().lerp(elbow,.62),.003)
  bendSurface(l.arm,seo?strongArm:elbowRows,shoulder,elbow,hand,fresh?build:seo?2.03:id?1.166:1)
+ const wristScale=seo?1.48:fresh?build:bodyRatio
+ l.wrist.scale.x=l.wrist.scale.z=l.wrap.scale.x=l.wrap.scale.z=wristScale
  segment(l.wrist,elbow.clone().lerp(hand,.54),hand,.008)
  segment(l.wrap,elbow.clone().lerp(hand,.57),elbow.clone().lerp(hand,.64),.003)
  }

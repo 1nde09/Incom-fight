@@ -227,8 +227,40 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    }
    const skinG=(r)=>grad(-r,0,r,0,['#753532','#b66850','#eeac82','#d28564','#9b5046','#fcaa79'])
    const blackG=(r)=>grad(-r,0,r,0,['#080b19','#263550','#11172b','#060918','#1c2843'])
+   // Build a single silhouette in screen space. All contours wind the same
+   // way, so the ink stays outside even when the forearm folds onto the biceps.
+   function contour(nodes,edge=0){
+     const shape=new Path2D()
+     for(let j=0;j<nodes.length;j++){
+       let [x,y,r]=nodes[j];r+=edge
+       shape.moveTo(x+r,y);shape.arc(x,y,r,0,2*pi)
+       if(!j)continue
+       const [u,v,q]=nodes[j-1],angle=Math.atan2(y-v,x-u)
+       const nx=-Math.sin(angle),ny=Math.cos(angle),radius=q+edge
+       shape.moveTo(u+nx*radius,v+ny*radius)
+       shape.lineTo(u-nx*radius,v-ny*radius)
+       shape.lineTo(x-nx*r,y-ny*r);shape.lineTo(x+nx*r,y+ny*r);shape.closePath()
+     }
+     return shape
+   }
+   const node=(a,b,t,r)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,r]
+   function surface(points,color,stroke=.58){
+     c.fillStyle=ink;c.fill(contour(points,stroke))
+     c.fillStyle=color;c.fill(contour(points))
+   }
+   function skinLight(point){
+     const [x,y,r]=point
+     const g=c.createRadialGradient(x-r*.21,y-r*.45,0,x,y,r*1.24)
+     g.addColorStop(0,'#ffe1aeaa');g.addColorStop(.56,'#eda17360');g.addColorStop(1,'#8f392e00')
+     c.fillStyle=g;c.fillRect(x-1.3*r,y-1.3*r,r*2.6,r*2.6)
+   }
    const leg=i=>{
      let {hip,knee,ankle}=data[i],w=build?build:f.seo?.78:heavy?1.17:1
+     const closed=n===0||n===7||n===8||n===10
+     const padColor=closed?(n===0?shirt:pants):'#182139'
+     const padEdge=n===0||n===7?'#858a9a':ink
+     surface([node(hip,knee,.62,8.25*w),node(hip,knee,.86,8.12*w),[...knee,7.96*w],node(knee,ankle,.145,7.08*w)],
+       grad(knee[0]-10*w,knee[1],knee[0]+10*w,knee[1],[padEdge,padColor,padColor,padEdge]))
      link(knee,ankle,w,41,()=>{
        sprite('M-6 -1Q-9 7 -7 15L-4 37 -4 42 4 41 4 32Q10 10 6 -2Z',skinG(7),.74)
        sprite('M5 1Q9 12 3 23L4 13 1 6Z M-6 5L-3 11 -4 20Z','#72302d66')
@@ -236,8 +268,7 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
        sprite('M-5 24Q0 26 5 24L5 42 -5 42Z',blackG(5),.61)
        sprite('M-5 25Q0 27 5 25L5 27Q0 29 -5 27Z',tone)
        for(let j=0;j<4;j++)sprite('M-5 '+(29+j*2)+'l10 0',null,.25,'#ffffff45')
-       sprite('M-6 -4L6 -3 6 5Q0 9 -7 4Z',blackG(7),.44)
-       sprite('M-5 2L4 3 -2 4Z','#485a78')
+
        if(longSock[n]||n===8||n===10){
          const sock=n===9?'#edf5ff':n===4?shirt:n===0?'#16213f':pants
          const y=n===8||n===10||n===7?0:7
@@ -245,40 +276,55 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
          if(longSock[n])for(let dy of [1,4])sprite('M-6 '+(y+dy)+'q6 2 12 0',null,1.35,n===9?'#4eaddc':trim)
        }
      })
+     const pad=node(knee,ankle,.142,7.06*w)
+     const cover=[node(hip,knee,.76,8.45*w),[...knee,7.96*w],pad]
+     c.fillStyle=grad(knee[0]-10*w,knee[1],knee[0]+10*w,knee[1],[padEdge,padColor,padColor,padEdge])
+     c.fill(contour(cover))
+     c.save();c.clip(contour(cover));c.fillStyle=grad(0,knee[1]-8*w,0,knee[1]+10*w,['#08091873','#ffffff10','#00030b55']);c.fill(contour(cover))
+     if(!closed){
+       link(knee,ankle,w,41,()=>{
+         sprite('M-8 2 Q0 6 8 2 M-8 4 Q0 8 8 4',null,.55,'#abb4c059')
+         sprite('M-6 -2Q-5 -6 5 -4L-3 -2Z','#54709655')
+       })
+     }
+     c.restore()
      c.save();c.translate(...ankle);c.rotate(-m.limbs[i].foot.rotation.z)
      boot(c,n);c.restore()
      link(hip,knee,w,41,()=>{
-       sprite('M-10 -2Q-11 -8 0 -8Q13 -7 11 13L9 34Q10 43 4 45L-4 45Q-8 43 -7 33Z',blackG(10),.75)
+
        fabric('M-11 -3Q3 -8 10 -3Q13 6 11 30L12 34Q1 37 -10 34Q-9 13 -11 -3Z',1,-12,-7,25,43)
        sprite('M9 10L0 6 7 12 1 10 10 18Z M-8 6L0 12 -4 7Z','#11142137')
      })
    }
    function arm(i){
      let {shoulder,elbow,hand}=data[i],w=build?build:f.seo?2.08:heavy?1.22:1.03
+     const large=f.seo,fore=large?1.63:w
+     const start=node(shoulder,elbow,large?0:.27,(large?7.35:7.65)*w)
+     const bicep=node(shoulder,elbow,.54,(large?8.2:7.98)*w)
+     const joint=node(elbow,hand,0,(large?5.35:5.98)*w)
+     const muscle=node(elbow,hand,.27,7.2*fore)
+     const armPath=[start,bicep,node(shoulder,elbow,.78,6.95*w),joint,muscle,
+       node(elbow,hand,.54,5.67*fore),node(elbow,hand,.79,4.2*fore)]
+     if(large)armPath.unshift(node(shoulder,node(center,top,.56,0),.48,11))
+     let low=Math.min(shoulder[1],hand[1],elbow[1]),high=Math.max(shoulder[1],hand[1],elbow[1])
+     surface(armPath,grad(0,low-6*w,0,high+7*w,['#e8a477','#c37857','#a95c45','#693239']))
+     c.save();c.clip(contour(armPath))
+     skinLight(start);skinLight(bicep);skinLight(muscle)
      link(shoulder,elbow,w,32,()=>{
-       sprite('M-7 2Q-11 11 -7 20L-5 32Q-3 38 5 34Q10 23 8 16L7 0Z',skinG(9),.74)
-       sprite('M-7 14L-6 25Q1 32 5 23Q-1 27 -4 18Z','#76332d65')
-       sprite('M3 16Q8 21 4 26L6 19Z M-5 19L-1 24 -2 20Z','#ffce9b80')
-       if(f.seo){
-         sprite('M-7 11Q-15 20 -6 30Q3 37 9 24Q13 14 5 10Z',skinG(11),.54)
-         sprite('M-8 16Q-11 29 3 29Q-6 32 -8 25Z','#84392e')
-         sprite('M6 14Q9 22 4 25L6 21Z','#ffddb8')
-       }
-       if(n===2){
-         oval(0,2,9,9,skinG(9),.55)
-         sprite('M-7 -2Q-3 -9 5 -5Q-4 -5 -7 1Z','#ffd3ae99')
-       }else{
+       sprite('M-7 11Q-8 24 3 27Q-6 28 -7 20Z','#76282261')
+       if(large)sprite('M-6 7Q1 12 6 6Q1 10 -6 7Z','#6923145e')
+       sprite('M5 9Q7 17 3 23Q6 14 5 9Z','#ffdeb48a')
+     })
+     c.restore()
+     if(!large)link(shoulder,elbow,w,32,()=>{
          fabric('M-8.3 1Q-7 -11 4 -9Q11 -8 10 8L9 16Q3 19 -9 16Z',2,-10,-10,21,28)
          if(i&&[4,7,9].includes(n)){
            sprite('M-9 6Q0 9 10 6L10 12Q0 15 -9 12Z',n===9?'#ffbe32':trim,.35)
            sprite('M-3 7L-1 13M0 7L2 13',null,1.2,ink)
          }
-       }
      })
-     link(elbow,hand,f.seo?1.76:w,32,()=>{
-       sprite('M-5 -2Q-9 5 -6 13L-4 29 5 31 7 12Q10 1 4 -3Q-1 -6 -5 -2Z',skinG(8),.65)
-       sprite('M-4 0Q-6 7 -3 15L-2 10 0 16 3 17 0 5Z','#ffc9946e')
-       sprite('M-6 8L-3 19 2 23 -3 23Z M5 3L2 18 6 11Z','#59302956')
+     link(elbow,hand,fore,32,()=>{
+       sprite('M-4 2Q-6 8 -3 14L-2 10 0 16 2 14 0 5Z','#ffddab44')
        sprite('M-6 16Q0 18 6 16L6 30 -6 29Z',blackG(6),.74)
        for(let j=0;j<4;j++)sprite('M-6 '+(17+2.4*j)+'q6 2 12 0',null,j===0?1.3:.45,j===0?tone:'#65738c')
        sprite('M-6 24L6 21 6 24 -6 27Z',shade)
@@ -295,13 +341,16 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    const behind=f.swing?.turn<-.53
    const tucked=behind&&f.swing.grip[2]<-.20
    if(behind)drawBat()
-   leg(0);arm(0)
    let center=pt(m.body.position),top=pt(m.head.position.clone().applyMatrix4(m.body.matrix))
    let angle=Math.atan2(top[0]-center[0],center[1]-top[1])
-   oval(...center,build?14*build:f.seo?14:heavy?18:14,13,ink)
+   leg(0);arm(0)
+   const pelvis=build|| (f.seo?.95:heavy?1.22:1)
+   surface([node(data[0].hip,center,.16,9*pelvis),[...center,12.3*pelvis],node(data[1].hip,center,.16,9*pelvis)],
+     grad(center[0]-14,center[1],center[0]+14,center[1],[ink,pants,ink]))
    leg(1)
    c.save();c.translate(...center);c.rotate(angle)
-   c.save();c.scale(build|| (f.seo?1.44:heavy?1.27:1.02),1)
+   const trunkLength=Math.max(35,Math.hypot(top[0]-center[0],top[1]-center[1]))
+   c.save();c.scale(build|| (f.seo?1.44:heavy?1.27:1.02),trunkLength/(f.seo?67:62))
    let fat=f.seo?10:heavy?18+Math.max(0,m.torso.scale.x-1.22)*10:13
    const jersey=f.seo?'M-10 0Q-9 -12 -15 -23L-19 -37Q-22 -48 -8 -49L9 -48Q23 -39 16 -24L11 -8 10 1Z':'M-14 0Q-12 -9 -14 -18L-17 -33Q-21 -45 -8 -49L8 -48Q19 -42 16 -28Q'+(fat+1)+' -21 '+fat+' -5L13 1Z'
    const material=grad(-17,0,17,0,['#070818','#25324d','#141d36','#0d1427','#070917','#324563'])
@@ -329,12 +378,13 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
      oval(flexing?9:6,-32,flexing?10:14+(f.flex||0)*3,12,material,.7)
      sprite('M-3 -37L17 -33 11 -31Z','#ffb329')
    }
-   sprite(f.seo?'M-7 -45L-3 -60 8 -59 9 -42Z':'M-7 -45L-6 -61 9 -58 10 -42Z',grad(-7,-52,9,-57,['#efab7f','#a05036','#51242a']),.6)
-   sprite('M-11 -48L-7 -52 10 -48 11 -44Q1 -44 -11 -48Z',ink,.47)
-   sprite('M-9 -48L10 -44',null,1.1,trim)
+   sprite('M-9 -46Q-5 -48 -6 -61L6 -61Q5 -48 9 -45Q1 -41 -9 -46Z',grad(-6,-49,7,-52,['#804238','#d28966','#b56a50','#72392e']),.45)
+   sprite('M-6 -56Q0 -51 6 -56L6 -50Q0 -46 -6 -51Z','#461b2540')
+   sprite('M-10 -48Q0 -45 10 -48L11 -45Q0 -41 -11 -45Z',ink,.47)
+   sprite('M-10 -46Q0 -43 10 -46',null,1.05,trim)
    c.restore()
    if(tucked){c.restore();arm(1);c.save();c.translate(...center);c.rotate(angle)}
-   c.translate(f.seo?5:2.8,f.seo?-67:-62);c.rotate(-m.head.rotation.z)
+   c.translate(0,-trunkLength);c.rotate(-m.head.rotation.z)
    const blink=f.recoil>.64||f.down>.6||Math.sin(time*2.46+big*2.54)>.996
    if(f.char===0&&siheon.naturalWidth){c.drawImage(siheon,-18,-19.5,36,36)}
    else if(f.char===10){if(minseung.naturalWidth)c.drawImage(minseung,-18,-20,36,36)}else if(f.char===9){if(jiwon.naturalWidth)c.drawImage(jiwon,-18,-20,36,36)}else if(f.char===8){
