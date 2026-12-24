@@ -1,10 +1,10 @@
 import {kits,textile,longSock} from './wardrobe.js'
 import {path,linear,cover,young,team,front,siheon,jin,jiwon,minseung,duo,sponsor} from './gear.js'
-import {paint} from './ink.js'
+import {paint,stands} from './ink.js'
 import * as T from './three.js'
 const v=(...a)=>new T.Vector3(...a), pi=Math.PI, {sin,cos}=Math
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.05,55)
-let camHeight=1.46,aimY=1,arc=0,quality=1,slow=0,fast=0,renderer, fans=[], models=[], light, zoom=4.6,mid=0
+let camHeight=1.46,aimY=1,arc=0,quality=1,slow=0,fast=0,renderer, flashes=[], models=[], light, zoom=4.6,mid=0
 const sphere=new T.SphereGeometry(1,16,12),cyl=new T.CylinderGeometry(1,1,1,20),mats={}
 function add(parent,obj,x=0,y=0,z=0){parent.add(obj);obj.position.set(x,y,z);return obj}
 function mesh(p,g,c,x,y,z){
@@ -23,21 +23,41 @@ function ring(){
  add(scene,new T.PointLight(0xff2142,16,6),-2,2,-1)
  add(scene,new T.PointLight(0x008aff,18,6),2,2,-1)
  let floor=texture(1536,1536,c=>{
- c.fillStyle='#465165';c.fillRect(0,0,1536,1536)
+ const pool=c.createRadialGradient(768,670,100,768,768,810)
+ pool.addColorStop(0,'#8996ad');pool.addColorStop(.55,'#667790');pool.addColorStop(1,'#202b44')
+ c.fillStyle=pool;c.fillRect(0,0,1536,1536)
  for(let i=0;i<80000;i++){c.fillStyle='rgba(3,9,24,.14)';c.fillRect(Math.random()*1536,Math.random()*1536,2,2)}
  c.translate(768,768);c.strokeStyle='#202636';c.lineWidth=14
  for(let r of [340,370,687]){c.beginPath();for(let i=0;i<=8;i++)c.lineTo(r*cos((i+.5)*pi/4),r*sin((i+.5)*pi/4));c.stroke()}
- c.transform(1,0,-.19,1,0,0);c.textAlign='center';c.font='138px impact';c.fillStyle='#151f30';c.fillText('INCOM',0,-8);c.fillText('MMA',0,132)
+ c.lineWidth=3;c.strokeStyle='#afbdd0'
+ for(let i=0;i<96;i++){
+   c.rotate(pi/48);c.beginPath();c.moveTo(0,286);c.lineTo(0,i%4?293:303);c.stroke()
+ }
+ c.transform(1,0,-.19,1,0,0);c.textAlign='center';c.font='900 128px Arial';c.fillStyle='#151f30';c.fillText('INCOM',0,-8);c.fillText('MMA',0,113)
  })
- let mat=mesh(scene,new T.PlaneGeometry(9,9),new T.MeshStandardMaterial({map:floor}));mat.rotation.x=-pi/2;mat.receiveShadow=true
+ let mat=mesh(scene,new T.CircleGeometry(4.13,8,pi/8),new T.MeshStandardMaterial({map:floor}));mat.rotation.x=-pi/2;mat.receiveShadow=true
  let net=flat(texture(512,320,c=>{c.strokeStyle='#020617';c.lineWidth=2;for(let i=-320;i<840;i+=22){c.moveTo(i,0);c.lineTo(i+320,320);c.moveTo(i,0);c.lineTo(i-320,320)}c.stroke()}))
- net.opacity=.44
- let crowd=flat(texture(1024,512,c=>{
- for(let j=7;j>=0;j--)for(let i=0;i<39;i++){let x=i*27+Math.random()*13,y=478-j*61+Math.random()*16;c.fillStyle=['#223150','#334970','#74525e','#15233b','#38557d'][Math.random()*5|0];c.fillRect(x-11,y,22,40);c.beginPath();c.arc(x,y-9,9,0,pi*2);c.fill();if(Math.random()<.27){c.fillRect(x-13,y-27,5,36);c.fillRect(x+9,y-30,5,38)}if(Math.random()<.07){c.fillStyle='white';c.fillRect(x+9,y-30,4,4)}}
- }))
- crowd.opacity=.55
- let glare=flat(texture(512,128,c=>{for(let x=56;x<480;x+=50){let g=c.createRadialGradient(x,64,6,x,64,58);g.addColorStop(0,'white');g.addColorStop(.2,'#c5e6ffab');g.addColorStop(1,'#458aff00');c.fillStyle=g;c.fillRect(x-58,0,116,128)}}))
- glare.blending=T.AdditiveBlending
+ net.opacity=.33
+ // A continuous panorama beyond the physical cage. Keep the seam behind camera.
+ const panorama=new T.Texture(stands)
+ panorama.colorSpace=T.SRGBColorSpace
+ panorama.wrapS=T.MirroredRepeatWrapping
+ panorama.repeat.x=4;panorama.offset.x=-1.5
+ if(stands.naturalWidth)panorama.needsUpdate=true
+ else stands.addEventListener('load',()=>panorama.needsUpdate=true,{once:true})
+ const bowl=new T.CylinderGeometry(9,9,5.8,96,1,true)
+ bowl.scale(-1,1,1)
+ mesh(scene,bowl,new T.MeshBasicMaterial({map:panorama,color:0xdbe6ff,fog:false,side:T.DoubleSide}),0,.12,0)
+ const flare=texture(64,64,c=>{
+   const g=c.createRadialGradient(32,32,0,32,32,32)
+   g.addColorStop(0,'white');g.addColorStop(.1,'#e9fbff');g.addColorStop(.25,'#86bfff77');g.addColorStop(1,'#498aff00')
+   c.fillStyle=g;c.fillRect(0,0,64,64)
+ })
+ for(let i=0;i<16;i++){
+   const a=(i*.618%1-.5)*2.25
+   const o=add(scene,new T.Sprite(new T.SpriteMaterial({map:flare,depthWrite:false,blending:T.AdditiveBlending})),8.8*sin(a),.07+1.48*(i*.313%1),-8.8*cos(a))
+   o.scale.setScalar(.43);flashes.push(o)
+ }
  const sign=new T.Texture(sponsor)
  sign.colorSpace=T.SRGBColorSpace;sign.anisotropy=4
  if(sponsor.naturalWidth)sign.needsUpdate=true
@@ -57,10 +77,9 @@ function ring(){
  let x=s*1.574;oval(wall,0x101527,x,1.08,-3.8,.108,2.24,.108,cyl)
  for(let y of [.23,1.92])oval(wall,new T.MeshBasicMaterial({color:s<0?0xe81836:0x009aff}),x,y,-3.8,.111,.065,.111,cyl)
  }
- fans.push(mesh(wall,new T.PlaneGeometry(6.8,3.7),crowd,0,1.33,-8))
- mesh(wall,new T.PlaneGeometry(6,1.6),glare,0,3.22,-7.7)
- let banner=flat(texture(1024,64,c=>{c.fillStyle=j<0?'#0056a8':'#ac0820';c.fillRect(0,0,1024,64);c.font='42px impact';c.fillStyle='white';c.fillText('   ///   INCOM MMA      ///   FESTIVAL MATCH      ///   INCOM MMA',0,50)}))
- banner.opacity=.52;mesh(wall,new T.PlaneGeometry(6,.26),banner,0,.27,-7.2)
+ for(const y of [.155,2.014]){
+   mesh(wall,new T.BoxGeometry(3.14,.014,.016),new T.MeshBasicMaterial({color:j>0?0x56bfff:j<0?0xff3954:0xc6dfff}),0,y,-3.756)
+ }
  wall.traverse(o=>o.castShadow=false)
  }
 }
@@ -232,12 +251,22 @@ function haircut(head,id){
 // Cross sections go from the bottom hem to the shoulders. Each panel has
 // its own UV seam, so the graphics stay attached as the torso twists.
 function sportswear(parent,material,rows,limb=false){
+ // Extra sections let the abdomen bend into the waistband without a hard hinge.
+ if(!limb){
+   const dense=[rows[0]]
+   for(let i=1;i<rows.length;i++){
+     const a=rows[i-1],b=rows[i],steps=Math.ceil((b[0]-a[0])/.014)
+     for(let j=1;j<=steps;j++)dense.push([0,1,2,3].map(k=>T.MathUtils.lerp(a[k]||0,b[k]||0,j/steps)))
+   }
+   rows=dense
+ }
  const vertices=[],uv=[],tri=[],n=36
  for(let i=0;i<rows.length;i++){
    const [y,w,d,x=0]=rows[i],t=(y-rows[0][0])/(rows.at(-1)[0]-rows[0][0])
    for(let j=0;j<=n;j++){
      const a=j*TWO_PI/n
-     const wrinkle=1+.016*sin(3*a+37*y)*(1-t)
+     const crease=limb?.015*sin(3*a+11*y):.033*Math.exp(-((y-.139)**2)/.009)*sin(y*124+3*sin(a*2)+cos(a*3))
+     const wrinkle=1+.014*sin(3*a+37*y)*(1-t)+crease
      vertices.push(x+w*cos(a)*wrinkle,y,d*sin(a)*wrinkle)
      uv.push(limb?1-Math.abs(.5-j/n)*2:Math.abs(.5-j/n)*2,limb?1-t:t)
      const k=i*(n+1)+j
@@ -247,10 +276,40 @@ function sportswear(parent,material,rows,limb=false){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- geo.setIndex(tri);geo.computeVertexNormals()
+ geo.setIndex(tri);smoothCloth(geo)
+ if(!limb){
+   geo.userData.bind=geo.attributes.position.array.slice()
+   geo.attributes.position.setUsage(T.DynamicDrawUsage)
+ }
  return mesh(parent,geo,material)
 }
 const TWO_PI=pi*2
+function smoothCloth(geo){
+ geo.computeVertexNormals()
+ const normals=geo.attributes.normal,avg=v(),end=v()
+ for(let i=0;i<normals.count;i+=37){
+   avg.fromBufferAttribute(normals,i).add(end.fromBufferAttribute(normals,i+36)).normalize()
+   normals.setXYZ(i,avg.x,avg.y,avg.z)
+   normals.setXYZ(i+36,avg.x,avg.y,avg.z)
+ }
+}
+// Blend waist vertices in pelvis space and chest vertices in shoulder space.
+// Work from the bind pose every frame, never from the last deformed mesh.
+function fitJersey(mesh,body,hips){
+ const geo=mesh.geometry,bind=geo.userData.bind,attr=geo.attributes.position
+ const rotate=body.quaternion.clone().invert().multiply(hips.quaternion)
+ const p=v(),waist=v()
+ for(let i=0;i<attr.count;i++){
+   p.fromArray(bind,3*i)
+   if(p.y>.33)break
+   const w=1-smooth((p.y-.018)/.312)
+   waist.copy(p).multiply(mesh.scale).applyQuaternion(rotate).divide(mesh.scale)
+   p.lerp(waist,w)
+   attr.setXYZ(i,p.x,p.y,p.z)
+ }
+ attr.needsUpdate=true
+ smoothCloth(geo)
+}
 function fabric(){
  return new T.MeshPhongMaterial({shininess:11,specular:0x15171c})
 }
@@ -415,10 +474,10 @@ function likeness(n){
  const tex=new T.Texture(src);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  if(src.naturalWidth)tex.needsUpdate=true
  else src.addEventListener('load',()=>tex.needsUpdate=true,{once:true})
- const material=new T.MeshPhongMaterial({map:tex,color:0xbcb5b4,emissiveMap:tex,emissive:0x969696,shininess:12,specular:0x080808,alphaTest:.24})
+ const material=new T.MeshPhongMaterial({map:tex,color:0xc9c2bf,emissiveMap:tex,emissive:0x878787,shininess:12,specular:0x080808,alphaTest:.24})
  const pos=[],uv=[],idx=[],N=n===8?160:64,rows=profiles[n],lastRow=rows.length-1
  const height=n===10?.305:n===9?.302:n===8?.311:[.30,.303,.303,.304,.297,.306,.305,.31][n],px=height/(rows[lastRow][2]-rows[0][2])
- const nose=n===10?456:n===9?456:[475,485,502,452,454,450,485,442][n]
+ const nose=n===10?456:n===9?456:[475,485,502,452,454,450,485,442,464][n]
  for(let i=0;i<=lastRow;i++){
    const [left,right,v]=rows[lastRow-i],t=i/lastRow
    const width=(right-left)*.5*px,depth=.132*Math.pow(Math.max(.001,4*t*(1-t)),.39)
@@ -426,7 +485,12 @@ function likeness(n){
      const a=(2*j/N-1)*pi,b=Math.max(0,-cos(a)),s=sin(a)
      const u=(left+right)*.5-(right-left)*.5*s*(1-.08*b)
      const relief=n===8?(b===0?jinNose(u,v):0):.022*Math.exp(-((v-nose)**2)/1900-a*a*22)+.008*Math.exp(-((v-nose+50)**2)/5100-a*a*48)
-     pos.push(depth*cos(a)+relief+.044*(1-t)**4,height*t-.139,width*s)
+     // Model the brow, eye sockets and cheeks under each portrait.
+     const cheek=Math.abs(a)-.54
+     const contour=.008*Math.exp(-((v-nose+89)**2)/710-cheek*cheek*5)
+       -.007*Math.exp(-((v-nose+56)**2)/730-cheek*cheek*11)
+       +.009*Math.exp(-((v-nose+11)**2)/2100-cheek*cheek*6)
+     pos.push(depth*cos(a)+contour+relief+.044*(1-t)**4,height*t-.139,width*s)
      // Preserve the original asymmetry and carry the temples around to the nape.
      uv.push(n>=8||n===0?u/724:n>=6?(n-6+u/724)/2:n<3?(n-1+u/724)/2:(n%3+u/724)/3,1-(v-Math.min(1,b*3.3)*Math.max(0,v-150)*.94)/724)
      const k=i*(N+1)+j
@@ -599,7 +663,7 @@ const stances=[
  [.246,-.021,.096,-.048,.044,.007], [.211,-.028,.047,-.094,-.17,.024],
  [.198,.007,0,0,.14,.003]
 ]
-function pose(m,f,time){
+function pose(m,f,time,defer=false){
  // Blend the targets before solving the limbs so both renderers use a connected pose.
  const reset=f.reset||m.actor!==f||time<m.sample
  const dt=reset?0:Math.min(.08,time-m.sample)
@@ -626,7 +690,9 @@ function pose(m,f,time){
  m.travel+=(velocity-m.travel)*(1-Math.exp(-dt*13))
  m.lag+=(m.impact-m.lag)*(1-Math.exp(-dt*24))
  m.impact+=(f.recoil-m.impact)*(1-Math.exp(-dt*(f.recoil>m.impact?53:21)))
- poseTarget(m,f,time)
+ const solve=poseTarget(m,f,time)
+ if(defer)return solve
+ solve()
 }
 function poseTarget(m,f,time){
  let {root,body,head,hips,belt,limbs}=m,{x,guard:g,action:a}=f
@@ -649,7 +715,7 @@ function poseTarget(m,f,time){
  }
  sh.face.geometry=sh.geos[fresh&&f.char<8?f.char-2:0];sh.face.material=f.char>=6?sh.duo:fresh?sh.map:sh.base
  m.normal.visible=!seo&&!fresh;m.seoHead.h.visible=!!seo||fresh;m.power.visible=!!seo;m.torso.visible=!seo
- head.position.set(seo?.078:.049,seo?.672:.641,0)
+ head.position.set(seo?.078:.049,seo?.69:.664,0)
  head.scale.set(seo?1.015:id?1.12:1.025,1.055,seo?1.01:id?1.19:1.038)
  const portrait=likeness(f.char)
  m.neck.position.x=seo?.019:.005
@@ -817,6 +883,29 @@ function poseTarget(m,f,time){
    root.rotation.y+=mix*Math.atan2(sin(delta),cos(delta))
    body.quaternion.slerp(m.from.body,mix);head.quaternion.slerp(m.from.head,mix)
  }
+ if(!useInk&&renderer)fitJersey(seo?m.power:m.torso,body,hips)
+ // Both torsos must be current before either side solves contact.
+ root.updateMatrix()
+ const local=p=>p.applyQuaternion(body.quaternion).add(body.position)
+ const face=local(head.position.clone())
+ const width=seo?1.34:build||bodyRatio
+ m.targets=[[face,.145],[local(v(.013,.35,0)),.154*width],[local(v(.02,.16,0)),.14*width]]
+   .map(([p,r])=>[p.clone().applyMatrix4(root.matrix),r*size])
+ return opponent=>{
+ const free=!swing&&!bench&&!shell&&!f.carried&&!f.hold&&!f.champ&&!f.showtime&&!C&&!f.exam&&!f.press
+ const inverse=root.matrix.clone().invert()
+ const targets=free&&opponent&&cos(root.rotation.y)>.92&&Math.abs(root.rotation.z)<.2
+   ?opponent.targets.map(([p,r])=>[p.clone().applyMatrix4(inverse),r/size]):[]
+ // Limit forward penetration, tapering to zero at grazing angles.
+ function contact(point,radius){
+   for(const [p,r] of targets){
+     if(p.x<.32)continue
+     const d=r+radius, cross=(p.y-point.y)**2+(p.z-point.z)**2
+     const weight=smooth((1-cross/(d*d))*2.15)
+     const depth=point.x-p.x+.935*Math.sqrt(Math.max(0,d*d-cross))
+     point.x-=weight*Math.max(0,depth)
+   }
+ }
  // Alternate stance feet and predict landing from travel rather than resetting both anchors.
  const mobile=!dash&&!f.alt&&!C&&!swing&&!f.step&&Math.abs(f.v||0)<4.2
  if(mobile&&limbs[0].anchor!==null&&!f.reset){
@@ -935,6 +1024,7 @@ function poseTarget(m,f,time){
    ankle.x+=.14*(1-cos(pivot));ankle.y+=.14*sin(pivot)
  }
  if(mix&&!swing&&l.source&&(ankle.y>.11||l.source.ankle.y>.11))ankle.lerp(l.source.ankle,mix)
+ if(leg>.01)contact(ankle,.111)
  let knee=ik(hip,ankle,v(1,.3,s*.24+(swing?.hips||0)*.41),.438)
  foot.position.copy(ankle);foot.rotation.z=roll+leg*.92+dash*(s===1?.27:-.85)-.37*flying+slide*(s===1?.93:0)-leap*.65-pivot-toe
  if(mix&&!swing&&l.source)foot.rotation.z+=(l.lastAngle-foot.rotation.z)*mix
@@ -1073,6 +1163,20 @@ function poseTarget(m,f,time){
  }
  if(swing)hand.lerp(v(...swing.grip).addScaledVector(v(...swing.axis),s*.081),swing.scale)
  if(shell)hand.lerp(v(.05,1.4,.49*s),shell.size)
+ if(free){
+   if(punch>.01&&active)contact(hand,.078)
+   // Route the guard around the cheek, including during cross-fades.
+   const delta=hand.clone().sub(face),distance=delta.length(),clearance=.137+.084*width
+   if(distance<clearance){
+     if(distance<.02)delta.set(.04,0,s*.06)
+     hand.addScaledVector(delta.normalize(),clearance-distance)
+   }
+   if(s===1){
+     const other=limbs[0].joints.hand
+     const gap=hand.distanceTo(other)
+     if(gap<.157*width)hand.z+=.157*width-gap
+   }
+ }
  const pole=v(-.41,-1,s*(.49+(k===1?1.8*extension:0)))
  pole.lerp(v(.46,-.45,s*.92),lie)
  pole.lerp(v(-s,-.32,.11),posing)
@@ -1102,6 +1206,7 @@ function poseTarget(m,f,time){
  segment(l.wrap,elbow.clone().lerp(hand,.57),elbow.clone().lerp(hand,.64),.003)
  }
  f.reset=false
+ }
 }
 let ink=document.createElement('canvas'),useInk=false
 export function graphicLabel(){
@@ -1118,7 +1223,7 @@ export function setup(){
  main.append(ink)
  try{
    renderer=new T.WebGLRenderer({antialias:true})
-   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
    main.append(renderer.domElement);ring()
    let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
    useInk=!!ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
@@ -1207,8 +1312,9 @@ export function render(players,time,dt,shake,drawShaft,room){
      else if(!manual){useInk=true;resize()}
    }
  }
- players.forEach((f,i)=>pose(models[i],f,time))
- fans.forEach((o,i)=>o.position.y=1.33+sin(time*6+i)*(.03+shake))
+ const solves=players.map((f,i)=>pose(models[i],f,time,true))
+ solves.forEach((solve,i)=>solve(models[1-i]))
+ flashes.forEach((o,i)=>o.material.opacity=Math.max(0,sin(time*(3.2+i*.11)+i*34)-.972)*33)
  let [a,b]=players,dist=Math.abs(b.x-a.x),air=Math.max(a.jump||0,b.jump||0)
  let lift=Math.max(a.alt||0,b.alt||0)
  const quake=players.find(f=>f.char===1)?.action

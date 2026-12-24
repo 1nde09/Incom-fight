@@ -2,6 +2,9 @@ import {textile,kits,longSock} from './wardrobe.js'
 import {path,linear,palettes,crest,cover as atlas,young as seoFace,team,front,siheon,jin,jiwon,minseung,duo,sponsor} from './gear.js'
 // Project the live 3D rig into cel-shaded shapes on software-rendered devices.
 
+export const stands=new Image()
+stands.fetchPriority='low'
+stands.src='stands.webp'
 const stadium=new Image()
 stadium.fetchPriority='low'
 stadium.src='stadium.webp'
@@ -89,6 +92,20 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    const depth=Math.min(.12,Math.max(0,(camHeight-1.25)*.072))
    const h=H*Math.max(1.16,mag),left=(W-w)/2-offset*W+shake*H*.04,top=(H-h)*.4-depth*H*.65
    c.drawImage(stadium,left,top,w,h)
+   if(stands.naturalWidth){
+     c.save()
+     // Parallax behind the cage. Leave the painted rail and canvas visible.
+     const y=top+h*.51
+     c.beginPath();c.rect(0,0,W,y);c.clip()
+     c.globalAlpha=.73
+     c.drawImage(stands,left+offset*W*.54,y-h*.52,w,h*.52)
+     const fade=c.createLinearGradient(0,0,0,y)
+     fade.addColorStop(0,'#03051065');fade.addColorStop(.49,'#06081522');fade.addColorStop(1,'#040a20ad')
+     c.globalAlpha=1;c.fillStyle=fade;c.fillRect(0,0,W,y)
+     c.strokeStyle='#9fccffa1';c.lineWidth=1.25;c.beginPath()
+     c.moveTo(0,top+h*.278);c.lineTo(W,top+h*.278);c.stroke()
+     c.restore()
+   }
    if(sponsor.naturalWidth){
      c.save()
      const bw=Math.min(w*.174,h*.52),bh=bw/3
@@ -188,7 +205,13 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    oval(x,y,r*.97,r*.137,'#04102240')
    oval(x,y,r*.72,r*.083,'#04102257')
  }
- for(let f of [...players].sort((a,b)=>(b.flat||0)-(a.flat||0)+(a.z||0)-(b.z||0))){
+ // When the fighters share a lane, keep the attacking limb readable.
+ const layerDepth=f=>{
+   const a=f.action
+   const strike=a&&a.kind<=2?Math.max(0,1-Math.abs(a.t/a.d-a.contact)*4):0
+   return (f.z||0)-(f.flat||0)+strike*(a?.kind===2?.07:.035)
+ }
+ for(let f of [...players].sort((a,b)=>layerDepth(a)-layerDepth(b))){
    if(f.vanish>=.99)continue
    const build=[1.09,.75,1.29,.88,1.14,1.175,.725,1.085][f.char-3]
    let big=f.id,heavy=f.char===1,m=models[f.id],r=m.root
@@ -330,7 +353,7 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
        sprite('M-6 24L6 21 6 24 -6 27Z',shade)
      })
      c.save();c.translate(...hand);c.rotate(-m.limbs[i].glove.rotation.z)
-     if(f.seo)w=1.4;c.scale(w,w);glove(c,big,!i);c.restore()
+     if(f.seo)w=1.4;c.scale(w,w);glove(c,big,i!==frontArm);c.restore()
    }
    const drawBat=()=>{
      if(!f.swing||f.swing.batSize<.01)return
@@ -343,11 +366,15 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    if(behind)drawBat()
    let center=pt(m.body.position),top=pt(m.head.position.clone().applyMatrix4(m.body.matrix))
    let angle=Math.atan2(top[0]-center[0],center[1]-top[1])
-   leg(0);arm(0)
+   // Painter order follows the rotated skeleton, including spinning strikes.
+   const depth=(i,k)=>m.limbs[i].joints[k].clone().applyMatrix4(r.matrixWorld).z
+   const frontArm=+(depth(1,'shoulder')+depth(1,'elbow')>=depth(0,'shoulder')+depth(0,'elbow'))
+   const frontLeg=+(depth(1,'hip')+depth(1,'knee')>=depth(0,'hip')+depth(0,'knee'))
+   leg(1-frontLeg);arm(1-frontArm)
    const pelvis=build|| (f.seo?.95:heavy?1.22:1)
    surface([node(data[0].hip,center,.16,9*pelvis),[...center,12.3*pelvis],node(data[1].hip,center,.16,9*pelvis)],
      grad(center[0]-14,center[1],center[0]+14,center[1],[ink,pants,ink]))
-   leg(1)
+   leg(frontLeg)
    c.save();c.translate(...center);c.rotate(angle)
    const trunkLength=Math.max(35,Math.hypot(top[0]-center[0],top[1]-center[1]))
    c.save();c.scale(build|| (f.seo?1.44+.14*(f.flex||0):heavy?1.27:1.02),trunkLength/(f.seo?67:62))
@@ -380,8 +407,13 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    sprite('M-10 -48Q0 -45 10 -48L11 -45Q0 -41 -11 -45Z',ink,.47)
    sprite('M-10 -46Q0 -43 10 -46',null,1.05,trim)
    c.restore()
-   if(tucked){c.restore();arm(1);c.save();c.translate(...center);c.rotate(angle)}
+   if(tucked){c.restore();arm(frontArm);c.save();c.translate(...center);c.rotate(angle)}
    c.translate(0,-trunkLength);c.rotate(-m.head.rotation.z)
+   // Preserve the neck attachment while foreshortening the far temple.
+   const yaw=Math.sin(r.rotation.y+m.body.rotation.y+m.head.rotation.y)
+   c.scale(1-.105*yaw*yaw,1)
+   c.shadowColor=big?'#57bfffab':'#ff745984';c.shadowBlur=Math.min(8,2*u)
+   c.shadowOffsetY=-1
    const blink=f.recoil>.64||f.down>.6||Math.sin(time*2.46+big*2.54)>.996
    if(f.char===0&&siheon.naturalWidth){c.drawImage(siheon,-18,-19.5,36,36)}
    else if(f.char===10){if(minseung.naturalWidth)c.drawImage(minseung,-18,-20,36,36)}else if(f.char===9){if(jiwon.naturalWidth)c.drawImage(jiwon,-18,-20,36,36)}else if(f.char===8){
@@ -409,7 +441,7 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    }
    c.restore()
    if(!behind)drawBat()
-   if(!tucked)arm(1)
+   if(!tucked)arm(frontArm)
    c.restore()
  }
  c.restore()
