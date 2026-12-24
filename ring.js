@@ -526,12 +526,12 @@ function make(id){
  const seoHead=strengthHead(head)
  seoHead.custom=mesh(head,seoHead.face.geometry,seoHead.base)
  seoHead.custom.visible=false
- const pecs=add(body,new T.Group())
- for(const s of [-1,1]){
-   const pec=oval(pecs,0x1e2033,.187,.355,.171*s,.148,.14,.195)
-   pec.rotation.z=-.19
-   oval(pecs,0xffb329,.327,.366,.17*s,.013,.023,.108).rotation.x=s*.28
- }
+ // Carry the singlet across the chest and into both shoulders in one surface.
+ const power=sportswear(body,shirt,[[-.063,.093,.13],[.008,.137,.174],[.076,.138,.17],
+   [.139,.15,.18],[.20,.163,.219,.013],[.261,.193,.281,.026],
+   [.304,.216,.321,.043],[.357,.223,.353,.047],[.40,.209,.356,.043],
+   [.439,.18,.314,.03],[.465,.14,.23,.01],[.494,.09,.113],[.513,0,0]])
+ power.visible=false
  const pad=makeMaterial(c,0x37455e),cloth=makeMaterial(black,0x192036)
  function makeMaterial(color,specular){return new T.MeshPhongMaterial({color,specular,shininess:22})}
  let limbs=[-1,1].map(s=>{
@@ -562,7 +562,7 @@ function make(id){
        #include <opaque_fragment>`)
    }
  }
- return {uniform:{edge,collar,sock,sleeves,knee:kneeCloth,hood,sash,band},neck,normal,seoHead,pecs,root,body,head,hips,belt,limbs,mouth,torso,shade,bat:makeBat(root)}
+ return {uniform:{edge,collar,sock,sleeves,knee:kneeCloth,hood,sash,band},neck,normal,seoHead,power,root,body,head,hips,belt,limbs,mouth,torso,shade,bat:makeBat(root)}
 }
 const up=v(0,1,0)
 function segment(o,a,b,extra=.035){
@@ -648,7 +648,7 @@ function poseTarget(m,f,time){
    part.rotation.z=f.char===6?.12:-.07
  }
  sh.face.geometry=sh.geos[fresh&&f.char<8?f.char-2:0];sh.face.material=f.char>=6?sh.duo:fresh?sh.map:sh.base
- m.normal.visible=!seo&&!fresh;m.seoHead.h.visible=!!seo||fresh;m.pecs.visible=!!seo
+ m.normal.visible=!seo&&!fresh;m.seoHead.h.visible=!!seo||fresh;m.power.visible=!!seo;m.torso.visible=!seo
  head.position.set(seo?.078:.049,seo?.672:.641,0)
  head.scale.set(seo?1.015:id?1.12:1.025,1.055,seo?1.01:id?1.19:1.038)
  const portrait=likeness(f.char)
@@ -719,7 +719,7 @@ function poseTarget(m,f,time){
  m.mouth.scale.y=.005+.022*burp
  m.torso.scale.x=(fresh?build:seo?1.34:id?1.32:1)*(1+.28*belly+.09*wind)
  m.torso.scale.z=(fresh?ratio:seo?1.53:bodyRatio)*(1+.015*breath)
- m.pecs.scale.set(1+.16*flex+.09*posing,1,1+.13*flex+.08*posing)
+ m.power.scale.set(1+.107*flex+.054*posing,1,(1+.08*flex+.049*posing)*(1+.015*breath))
  hips.scale.x=.145*(fresh?build:seo?.99:id?1.22:1);hips.scale.z=.18*(fresh?build:seo?.99:id?1.22:1)
  belt.scale.z=belt.scale.x=fresh?ratio:seo?1:bodyRatio
  const spring=resting*bounce*sin(phase*2.35)

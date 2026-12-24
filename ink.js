@@ -350,10 +350,10 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    leg(1)
    c.save();c.translate(...center);c.rotate(angle)
    const trunkLength=Math.max(35,Math.hypot(top[0]-center[0],top[1]-center[1]))
-   c.save();c.scale(build|| (f.seo?1.44:heavy?1.27:1.02),trunkLength/(f.seo?67:62))
+   c.save();c.scale(build|| (f.seo?1.44+.14*(f.flex||0):heavy?1.27:1.02),trunkLength/(f.seo?67:62))
    let fat=f.seo?10:heavy?18+Math.max(0,m.torso.scale.x-1.22)*10:13
    const jersey=f.seo?'M-10 0Q-9 -12 -15 -23L-19 -37Q-22 -48 -8 -49L9 -48Q23 -39 16 -24L11 -8 10 1Z':'M-14 0Q-12 -9 -14 -18L-17 -33Q-21 -45 -8 -49L8 -48Q19 -42 16 -28Q'+(fat+1)+' -21 '+fat+' -5L13 1Z'
-   const material=grad(-17,0,17,0,['#070818','#25324d','#141d36','#0d1427','#070917','#324563'])
+
    if(n===10){
      sprite('M-6 -49Q-30 -55 -19 -26L-12 -21Z',grad(-22,-51,-9,-30,['#f4f4ff','#737c90','#4c5361']),.7)
      sprite('M-19 -44Q-16 -35 -14 -34',null,1,'#fff')
@@ -370,13 +370,10 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
      oval(10,-3,4,3,trim,.5)
    }
    if(f.seo){
-     const flexing=f.action?.kind===7
-     if(flexing){
-       oval(-8,-33,10,11,material,.65)
-       sprite('M-16 -33L-3 -37 -8 -32Z','#ffb329')
-     }
-     oval(flexing?9:6,-32,flexing?10:14+(f.flex||0)*3,12,material,.7)
-     sprite('M-3 -37L17 -33 11 -31Z','#ffb329')
+     c.save();c.clip(new Path2D(jersey))
+     sprite('M-18 -28Q-4 -20 18 -29Q1 -15 -18 -25Z','#00031266')
+     sprite('M-16 -40Q2 -45 17 -37Q5 -39 -15 -36Z','#fff6d122')
+     c.restore()
    }
    sprite('M-9 -46Q-5 -48 -6 -61L6 -61Q5 -48 9 -45Q1 -41 -9 -46Z',grad(-6,-49,7,-52,['#804238','#d28966','#b56a50','#72392e']),.45)
    sprite('M-6 -56Q0 -51 6 -56L6 -50Q0 -46 -6 -51Z','#461b2540')
