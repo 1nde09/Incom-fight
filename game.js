@@ -1,10 +1,11 @@
+import {fitPortrait,kits} from './wardrobe.js'
 import {jangsaFX} from './ssireum.js'
 import {lunchFX} from './lunch.js'
 import {goalCinema,wingSkill} from './goal.js'
 import {drawReview} from './review.js'
 import {desertSkill,caravan} from './desert.js'
 import {arenaScore} from './score.js'
-import {setup,render,screen,resize,styleSwitch,throwingHand} from './ring.js'
+import {setup,render,screen,resize,styleSwitch,graphicLabel,throwingHand} from './ring.js'
 import {drawShaft,drawCollapse} from './collapse.js'
 import {drawHomeRun} from './homerun.js'
 const $=s=>document.querySelector(s),home=$('#home'),hud=$('#hud'),panel=$('#panel'),call=$('#call'),fx=$('#fx'),ctx=fx.getContext('2d')
@@ -73,7 +74,9 @@ function updateCorner(n,i){
  p.querySelector('span').textContent=stat
  const art=$('#art'+i)
  art.className='fighterArt art'+n+(i?' right':'')
+ fitPortrait(art,n,i)
 }
+if(typeof Path2D!=="undefined")picks.forEach(updateCorner)
 function selectSeo(i){
  if(seoSlot>=0&&seoSlot!==i)pick(seoSlot,seoSlot)
  pick(i,picks[i]===2?i:2)
@@ -84,7 +87,7 @@ function chooseSide(i){
  squad.forEach(([name,en,stats,moves],n)=>{
    const b=document.createElement('button')
    b.className='pick'+(n===picks[i]?' chosen':'')
-   b.innerHTML='<i class="art'+n+'"></i><span>'+name+'<small>'+stats+'</small></span><em>'+(n===picks[1-i]?'⇄ 팀 교체':moves[3]+' · '+(n===3||n>=7?moves[5]:n===4?moves[7]:n===5?'뒤집기 수플렉스':moves[4]))+'</em>'
+   b.innerHTML='<i class="art'+n+'"></i><span>'+name+'<small>'+stats+'　·　'+kits[n][0]+'</small></span><em>'+(n===picks[1-i]?'⇄ 팀 교체':moves[3]+' · '+(n===3||n>=7?moves[5]:n===4?moves[7]:n===5?'뒤집기 수플렉스':moves[4]))+'</em>'
    b.onclick=()=>{pick(i,n);panel.close()}
    list.append(b)
  })
@@ -241,7 +244,7 @@ function pause(){
  if(state==='paused'){panel.close();state='fight';return}
  if(state!=='fight')return
  state='paused';keys.clear()
- modal('<h1>일시정지</h1>',[['계속하기',()=>state='fight'],['기술표',()=>guide(()=>{state='fight';pause()})],['다시 시작',start],['메인 화면',leave]])
+ modal('<h1>일시정지</h1>',[['계속하기',()=>state='fight'],['기술표',()=>guide(()=>{state='fight';pause()})],...graphicLabel()==='셀 셰이딩'?[]:[[graphicLabel(),()=>{styleSwitch();state='fight'}]],['다시 시작',start],['메인 화면',leave]])
 }
 $('#pause').onclick=pause
 panel.oncancel=e=>{if(panel.querySelector('.picklist'))return;e.preventDefault();panel.querySelector('.primary').click()}

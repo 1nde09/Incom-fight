@@ -210,3 +210,11 @@ dialog[open]:has(.recap)::backdrop{animation:resultShade .44s ease-out}
 @keyframes resultEntry{from{opacity:0;translate:0 2.5vmin}}
 @keyframes resultShade{from{opacity:0}}
 .fighterArt.art0:after,.pick i.art0,.headshot.art0,#cut.extra.art0:before{background:url(siheon.webp) center/contain no-repeat}
+/* Size the neck and kit against the same square as the headshot. */
+.fighterArt:has(canvas)::before{display:none}
+.fighterArt canvas{inset:4vh auto auto 0;width:100%;height:auto;mask-image:linear-gradient(black 47%,#0008 59%,transparent 74%)}
+.fighterArt:has(canvas)::after{width:74%;left:13%}
+.fighterArt:has(canvas){background-image:linear-gradient(0deg,#02040b 0%,transparent 55%),radial-gradient(at 42% 44%,#862032,#171527 60%,#030715)}
+.fighterArt.right:has(canvas){background-image:linear-gradient(0deg,#02040b 0%,transparent 55%),radial-gradient(at 42% 44%,#134ca3,#101a34 60%,#030715)}
+@media(max-aspect-ratio:6/5){.fighterArt canvas{top:12vh}}
+@media(min-aspect-ratio:2/1){.fighterArt canvas{width:calc(100vh * .68);left:calc(50% - 34vh)}.fighterArt:has(canvas)::after{width:50.32vh;left:calc(50% - 25.16vh)}}
