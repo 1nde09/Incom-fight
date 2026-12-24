@@ -8,8 +8,8 @@ let camHeight=1.46,aimY=1,arc=0,quality=1,slow=0,fast=0,renderer, flashes=[], mo
 const sphere=new T.SphereGeometry(1,16,12),cyl=new T.CylinderGeometry(1,1,1,20),mats={}
 function add(parent,obj,x=0,y=0,z=0){parent.add(obj);obj.position.set(x,y,z);return obj}
 function mesh(p,g,c,x,y,z){
- let material=c.isMaterial?c:mats[c]??=new T.MeshPhongMaterial({color:c,shininess:32,specular:0x191b21})
- let o=add(p,new T.Mesh(g,material),x,y,z);o.castShadow=p!==scene;o.receiveShadow=!!material.isMeshPhongMaterial;return o
+ let material=c.isMaterial||Array.isArray(c)?c:mats[c]??=new T.MeshPhongMaterial({color:c,shininess:32,specular:0x191b21})
+ let o=add(p,new T.Mesh(g,material),x,y,z);o.castShadow=p!==scene;o.receiveShadow=Array.isArray(material)||!!material.isMeshPhongMaterial;return o
 }
 function oval(p,c,x,y,z,w,h,d,g=sphere){let o=mesh(p,g,c,x,y,z);o.scale.set(w,h,d);return o}
 function texture(w,h,draw){let cn=document.createElement('canvas');cn.width=w;cn.height=h;draw(cn.getContext('2d'));let t=new T.CanvasTexture(cn);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
@@ -250,9 +250,9 @@ function haircut(head,id){
 }
 // Cross sections go from the bottom hem to the shoulders. Each panel has
 // its own UV seam, so the graphics stay attached as the torso twists.
-function sportswear(parent,material,rows,limb=false){
+function sportswear(parent,material,rows){
  // Extra sections let the abdomen bend into the waistband without a hard hinge.
- if(!limb){
+ {
    const dense=[rows[0]]
    for(let i=1;i<rows.length;i++){
      const a=rows[i-1],b=rows[i],steps=Math.ceil((b[0]-a[0])/.014)
@@ -260,39 +260,27 @@ function sportswear(parent,material,rows,limb=false){
    }
    rows=dense
  }
- const vertices=[],uv=[],tri=[],n=36
+ const vertices=[],uv=[],n=36
  for(let i=0;i<rows.length;i++){
    const [y,w,d,x=0]=rows[i],t=(y-rows[0][0])/(rows.at(-1)[0]-rows[0][0])
    for(let j=0;j<=n;j++){
      const a=j*TWO_PI/n
-     const crease=limb?.015*sin(3*a+11*y):.033*Math.exp(-((y-.139)**2)/.009)*sin(y*124+3*sin(a*2)+cos(a*3))
+     const crease=.033*Math.exp(-((y-.139)**2)/.009)*sin(y*124+3*sin(a*2)+cos(a*3))
      const wrinkle=1+.014*sin(3*a+37*y)*(1-t)+crease
      vertices.push(x+w*cos(a)*wrinkle,y,d*sin(a)*wrinkle)
-     uv.push(limb?1-Math.abs(.5-j/n)*2:Math.abs(.5-j/n)*2,limb?1-t:t)
-     const k=i*(n+1)+j
-     if(i&&j)tri.push(k-n-2,k-1,k,k,k-n-1,k-n-2)
+     uv.push(Math.abs(.5-j/n)*2,t)
    }
  }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- geo.setIndex(tri);smoothCloth(geo)
- if(!limb){
+ {
    geo.userData.bind=geo.attributes.position.array.slice()
    geo.attributes.position.setUsage(T.DynamicDrawUsage)
  }
  return mesh(parent,geo,material)
 }
 const TWO_PI=pi*2
-function smoothCloth(geo){
- geo.computeVertexNormals()
- const normals=geo.attributes.normal,avg=v(),end=v()
- for(let i=0;i<normals.count;i+=37){
-   avg.fromBufferAttribute(normals,i).add(end.fromBufferAttribute(normals,i+36)).normalize()
-   normals.setXYZ(i,avg.x,avg.y,avg.z)
-   normals.setXYZ(i+36,avg.x,avg.y,avg.z)
- }
-}
 // Blend waist vertices in pelvis space and chest vertices in shoulder space.
 // Work from the bind pose every frame, never from the last deformed mesh.
 function fitJersey(mesh,body,hips){
@@ -308,7 +296,136 @@ function fitJersey(mesh,body,hips){
    attr.setXYZ(i,p.x,p.y,p.z)
  }
  attr.needsUpdate=true
- smoothCloth(geo)
+}
+// A continuous suit in root space. The jersey is the bind template. Each
+// sleeve starts at a cut in its grid, and both trouser legs share an inseam.
+// Duplicate the rim only for UV changes; copy positions and blend normals.
+function tailoredSuit(m,power){
+ const source=power?m.power:m.torso
+ const template=source.geometry,bind=template.userData.bind
+ const row=y=>{
+   let i=0
+   while(bind[111*i+1]<y)i++
+   return i
+ }
+ const waist=row(.038),low=row(.322),high=low+10
+ const g=new T.BufferGeometry(),indices=[],uv=Array.from(template.attributes.uv.array)
+ const seams=[],branches=[]
+ const vertex=(u,t)=>{uv.push(u,t);return uv.length/2-1}
+ const group=(start,id)=>g.addGroup(start,indices.length-start,id)
+ const count=template.attributes.position.count
+ for(let k=waist*37;k<count;k+=37)seams.push([k,k+36])
+ for(let k=waist*37;k<count-37;k++){
+   const j=k%37
+   if(j===36)continue
+   if(!power&&k>=low*37&&k<high*37&&(j>=5&&j<13||j>=23&&j<31))continue
+   indices.push(k,k+37,k+38,k+38,k+1,k)
+ }
+ group(0,0)
+ const crotch=Array.from({length:17},(_,i)=>vertex((i+1)/18,1))
+ function tube(s,arm){
+   const start=indices.length,rim=[]
+   if(arm){
+     const mid=s===1?9:27
+     for(let j=0;j<4;j++)rim.push(low*37+mid-j)
+     for(let j=0;j<10;j++)rim.push((low+j)*37+mid-4)
+     for(let j=0;j<8;j++)rim.push(high*37+mid-4+j)
+     for(let j=0;j<10;j++)rim.push((high-j)*37+mid+4)
+     for(let j=0;j<4;j++)rim.push(low*37+mid+4-j)
+   }else{
+     for(let j=0;j<=18;j++)rim.push(waist*37+(s>0?0:18)+j)
+     rim.push(...(s>0?crotch:[...crotch].reverse()))
+   }
+   const base=uv.length/2
+   const rows=arm?[[0,0],[.09,.092],[.21,.098],[.36,.095],[.5,.091],[.605,.084],[.61,.053]]:
+      [[0,0],[.12,.113],[.24,.12],[.39,.119],[.56,.111],[.72,.106],[.845,.103],[.85,.061]]
+   for(let i=0;i<rows.length;i++){
+     for(let j=0;j<36;j++){
+       const a=2*pi*j/36
+       const k=vertex(.5+.5*(arm?sin(a):cos(a)),1-rows[i][0]/rows.at(-1)[0])
+       if(!i){seams.push([rim[j],k]);continue}
+       const next=j===35?k-35:k+1
+       indices.push(k-36,next-36,k,k,next-36,next)
+     }
+   }
+   group(start,arm?1:2)
+   branches.push({base,rows,rim,arm,s})
+ }
+ for(const s of [-1,1]){
+   if(!power)tube(s,true)
+   tube(s,false)
+ }
+ const pos=new T.BufferAttribute(new Float32Array(uv.length/2*3),3).setUsage(T.DynamicDrawUsage)
+ g.setAttribute('position',pos);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices)
+ const suit=mesh(m.root,g,[source.material,m.uniform.sleeves,m.uniform.shorts])
+ suit.frustumCulled=false
+ const point=v(),origin=v(),end=v(),radial=v(),normal=v(),anchor=v()
+ // Smooth the edge of each armhole against its neighbouring fabric.
+ const shoulderRim=branches.filter(b=>b.arm).flatMap(({rim,base})=>rim.map((k,n)=>
+   [k,rim[(n+35)%36],rim[(n+1)%36],base+36+n,base+n]))
+ const relaxed=new Float32Array(3*shoulderRim.length)
+ function fit(){
+   source.updateMatrix();m.body.updateMatrix()
+   const matrix=new T.Matrix4().multiplyMatrices(m.body.matrix,source.matrix)
+   const put=k=>pos.setXYZ(k,point.x,point.y,point.z)
+   for(let k=waist*37;k<count;k++){
+     point.fromBufferAttribute(template.attributes.position,k).applyMatrix4(matrix)
+     put(k)
+   }
+   const hips=m.hips
+   origin.fromBufferAttribute(pos,waist*37+18);end.fromBufferAttribute(pos,waist*37)
+   crotch.forEach((k,i)=>{
+     const t=(i+1)/18
+     point.lerpVectors(origin,end,t)
+     point.y-=.148*Math.pow(sin(pi*t),.58)
+     put(k)
+   })
+   for(const {base,rows,rim,arm,s} of branches){
+     const limb=m.limbs[s===1?1:0],j=limb.joints
+     origin.copy(arm?j.shoulder:j.hip);end.copy(arm?j.elbow:j.knee)
+     const scale=arm?limb.sleeve.scale.x:limb.trim.scale.x
+     const axis=arm?v(0,0,s):v(0,-1,0)
+     const turn=new T.Quaternion().setFromUnitVectors(axis,end.clone().sub(origin).normalize())
+     if(!arm)turn.multiply(new T.Quaternion().setFromAxisAngle(up,hips.rotation.y*.57))
+     for(let n=0;n<36;n++){
+       const a=2*pi*n/36
+       if(arm)radial.set(s*sin(a),-cos(a),0)
+       else radial.set(s*cos(a),0,s*sin(a))
+       radial.applyQuaternion(turn)
+       anchor.fromBufferAttribute(pos,rim[n])
+       for(let i=0;i<rows.length;i++){
+         const [t,r]=rows[i]
+         point.lerpVectors(origin,end,t).addScaledVector(radial,r*scale)
+         if(i<4)point.lerp(anchor,[1,.64,.23,.04][i])
+         put(base+i*36+n)
+       }
+     }
+   }
+   shoulderRim.forEach(([k,a,b,c],n)=>{
+     point.fromBufferAttribute(pos,k).multiplyScalar(.47)
+     for(const i of [a,b,c])point.addScaledVector(normal.fromBufferAttribute(pos,i),i===c?.23:.15)
+     point.toArray(relaxed,n*3)
+   })
+   shoulderRim.forEach(([k,a,b,c,seam],n)=>{
+     point.fromArray(relaxed,n*3);put(k);put(seam)
+   })
+   pos.needsUpdate=true
+   g.computeVertexNormals()
+   const normals=g.attributes.normal
+   for(const [i,j] of seams){
+     normal.fromBufferAttribute(normals,i).add(point.fromBufferAttribute(normals,j)).normalize()
+     normals.setXYZ(i,normal.x,normal.y,normal.z);normals.setXYZ(j,normal.x,normal.y,normal.z)
+   }
+ }
+ return {suit,fit}
+}
+function dressSkeleton(m,seo){
+ const key=seo?'powerSuit':'regularSuit'
+ const active=m[key]??=tailoredSuit(m,seo)
+ if(m.powerSuit)m.powerSuit.suit.visible=!!seo
+ if(m.regularSuit)m.regularSuit.suit.visible=!seo
+ m.torso.visible=m.power.visible=m.hips.visible=false
+ active.fit()
 }
 function fabric(){
  return new T.MeshPhongMaterial({shininess:11,specular:0x15171c})
@@ -333,10 +450,9 @@ function dress(m,f){
      l.foot.userData.outsole.color.set(n===9?0xffbe21:trim)
      l.knee.material[1]=n===0||n===7||n===8||n===10?w.knee:mats[skin]
      l.sleeve.material=n===0?w.collar:w.edge
-     l.upper.visible=n!==2
      l.sleeve.visible=n!==2
    }
-   ;[m.torso.material,m.limbs[0].thigh.material,w.sleeves].forEach((mat,i)=>{
+   ;[m.torso.material,m.uniform.shorts,w.sleeves].forEach((mat,i)=>{
      const image=textile(n,i)
      if(!mat.map){
        mat.map=new T.CanvasTexture(image)
@@ -346,7 +462,7 @@ function dress(m,f){
    m.dressed=n
  }
  m.facing=f.dir
- for(const mat of [m.torso.material,m.limbs[0].thigh.material,w.sleeves]){
+ for(const mat of [m.torso.material,m.uniform.shorts,w.sleeves]){
    mat.map.repeat.x=f.dir;mat.map.offset.x=f.dir<0?1:0
  }
 }
@@ -600,9 +716,7 @@ function make(id){
  function makeMaterial(color,specular){return new T.MeshPhongMaterial({color,specular,shininess:22})}
  let limbs=[-1,1].map(s=>{
    const {glove,foot}=shoeAndGlove(root,s,id)
-   const thigh=sportswear(root,shorts,[[-1,.045*w,.044*w],[-.93,.098*w,.087*w],[-.7,.119*w,.105*w],[-.36,.117*w,.104*w],[.38,.108*w,.092*w],[.78,.102*w,.093*w],[.98,.104*w,.098*w],[.997,.079*w,.07*w],[1,0,0]],true)
 
-   const upper=sportswear(root,sleeves,[[-1,0,.01],[-.95,.029*w,.029*w],[-.82,.055*w,.055*w],[-.5,.078*w,.079*w],[-.1,.092*w,.092*w],[.32,.092*w,.096*w],[.72,.086*w,.086*w],[.978,.084*w,.084*w],[1,0,0]],true)
    const arm=jointMesh(root,skin,elbowRows)
    const knee=jointMesh(root,[kneeCloth,mats[skin]],kneeRows)
    const seam=radialSteps*6*kneeRows.findIndex(row=>row[0]===.22)
@@ -611,10 +725,10 @@ function make(id){
    const cuff=(mat,r)=>muscle(root,mat,r*w,[[-1,0],[-.98,.86],[-.83,1],[.83,.96],[.98,.85],[1,0]])
    const contact=mesh(root,new T.PlaneGeometry(.53,.26),flat(shadowTex))
    contact.rotation.x=-pi/2;contact.castShadow=false
-   return {s,foot,glove,thigh,contact,trim:cuff(edge,.107),knee,sock:cuff(sock,.064),upper,sleeve:cuff(pad,.089),arm,wrist:cuff(cloth,.064),wrap:cuff(pad,.066),anklet:cuff(edge,.068),anchor:null}
+   return {s,foot,glove,contact,trim:cuff(edge,.107),knee,sock:cuff(sock,.064),sleeve:cuff(pad,.089),arm,wrist:cuff(cloth,.064),wrap:cuff(pad,.066),anklet:cuff(edge,.068),anchor:null}
  })
  // A cool overhead rim, with warmer bounce from the red corner.
- const shaded=new Set([seoHead.map,seoHead.duo,kneeCloth])
+ const shaded=new Set([seoHead.map,seoHead.duo,kneeCloth,sleeves,shorts])
  root.traverse(o=>{if(o.material?.isMeshPhongMaterial)shaded.add(o.material)})
  for(const mat of shaded){
    mat.onBeforeCompile=shader=>{
@@ -626,23 +740,12 @@ function make(id){
        #include <opaque_fragment>`)
    }
  }
- return {uniform:{edge,collar,sock,sleeves,knee:kneeCloth,hood,sash,band},neck,normal,seoHead,power,root,body,head,hips,belt,limbs,mouth,torso,shade,bat:makeBat(root)}
+ return {uniform:{edge,collar,sock,sleeves,shorts,knee:kneeCloth,hood,sash,band},neck,normal,seoHead,power,root,body,head,hips,belt,limbs,mouth,torso,shade,bat:makeBat(root)}
 }
 const up=v(0,1,0)
 function segment(o,a,b,extra=.035){
  o.position.lerpVectors(a,b,.5);o.scale.y=a.distanceTo(b)/2+extra
  o.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize())
-}
-const clothAxis=v(),clothUp=v(),clothSide=v(),frameMatrix=new T.Matrix4()
-function garment(o,a,b,extra){
- clothUp.subVectors(b,a)
- o.position.lerpVectors(a,b,.5);o.scale.y=clothUp.length()*.5+extra
- clothUp.normalize()
- clothAxis.set(clothUp.y,-clothUp.x,0)
- if(clothAxis.lengthSq()<.0001)clothAxis.set(-1,0,0)
- clothAxis.normalize()
- clothSide.crossVectors(clothAxis,clothUp).normalize()
- o.quaternion.setFromRotationMatrix(frameMatrix.makeBasis(clothAxis,clothUp,clothSide))
 }
 function ik(a,b,pole,len){
  let axis=b.clone().sub(a),d=axis.length();axis.normalize()
@@ -715,10 +818,10 @@ function poseTarget(m,f,time){
  }
  sh.face.geometry=sh.geos[fresh&&f.char<8?f.char-2:0];sh.face.material=f.char>=6?sh.duo:fresh?sh.map:sh.base
  m.normal.visible=!seo&&!fresh;m.seoHead.h.visible=!!seo||fresh;m.power.visible=!!seo;m.torso.visible=!seo
- head.position.set(seo?.078:.049,seo?.69:.664,0)
+ head.position.set(seo?.078:.049,seo?.663:.642,0)
  head.scale.set(seo?1.015:id?1.12:1.025,1.055,seo?1.01:id?1.19:1.038)
  const portrait=likeness(f.char)
- m.neck.position.x=seo?.019:.005
+ m.neck.position.x=seo?.024:.009
  m.neck.scale.x=m.neck.scale.z=seo?1.14:fresh?.78+.2*build:id?1.08:1
  sh.custom.visible=!!portrait
  if(portrait){
@@ -932,7 +1035,7 @@ function poseTarget(m,f,time){
  }
  for(let l of limbs){
  let {s,foot,glove}=l,active=side===s,leg=kick&&active?extension:0
- let hip=v(.034*s,0,s*.092*(fresh?build:seo?.88:bodyRatio)).applyAxisAngle(up,basic?hips.rotation.y:0).add(hips.position),target=x+root.scale.x*s*stance
+ let hip=v(.034*s,0,s*.092*(fresh?build:seo?.88:bodyRatio)).applyAxisAngle(up,hips.rotation.y).add(hips.position),target=x+root.scale.x*s*stance
  if(swing)hip.lerp(v(.015*s,h,.108*s).applyAxisAngle(up,swing.hips),swing.scale)
  // Lock each planted foot to the mat until the next stride.
  if(l.anchor===null||f.reset||!mobile){l.anchor=target;l.step=null}
@@ -1034,16 +1137,15 @@ function poseTarget(m,f,time){
    l.contact.position.set(ankle.x+.04,.006-root.position.y/root.scale.y,ankle.z)
    l.contact.material.opacity=.86*(1-smooth((ankle.y-.093+root.position.y)/.19))
  }
- garment(l.thigh,hip.clone().lerp(knee,-.14),hip.clone().lerp(knee,.85),0)
  segment(l.trim,hip.clone().lerp(knee,.805),hip.clone().lerp(knee,.857),.002)
  bendSurface(l.knee,kneeRows,hip,knee,ankle,fresh?build:seo?.8:id?1.155:1);const sockTop=longSock[f.char]?.84:.39
  segment(l.sock,ankle,ankle.clone().lerp(knee,sockTop),.01)
  segment(l.anklet,ankle.clone().lerp(knee,sockTop-.056),ankle.clone().lerp(knee,sockTop),.002)
- for(const part of [l.thigh,l.trim,l.sock,l.anklet])part.scale.x=part.scale.z=fresh?ratio:seo?.80:bodyRatio
+ for(const part of [l.trim,l.sock,l.anklet])part.scale.x=part.scale.z=fresh?ratio:seo?.80:bodyRatio
  if(longSock[f.char]){
    for(const part of [l.sock,l.anklet]){part.scale.x*=1.25;part.scale.z*=1.25}
  }
- for(const part of [l.upper,l.sleeve])part.scale.x=part.scale.z=fresh?ratio:bodyRatio
+ l.sleeve.scale.x=l.sleeve.scale.z=fresh?ratio:bodyRatio
  let shoulder=v(.003,seo?.347:.397,s*(fresh?.168*build:seo?.316:id?.206:.168)).applyQuaternion(body.quaternion).add(body.position)
  let punch=k<8&&!kick&&active&&k!==5&&!belly&&k!==6&&k!==7?extension:0
  let hand=v(.344+s*.074-.11*g+.021*sin(phase+s),1.355+.102*g+.024*breath-.085*wind,s*(.155-.063*g))
@@ -1197,7 +1299,6 @@ function poseTarget(m,f,time){
    segment(m.uniform.band,shoulder.clone().lerp(elbow,.22),shoulder.clone().lerp(elbow,.41),0)
    m.uniform.band.scale.x=m.uniform.band.scale.z=fresh?ratio:bodyRatio
  }
- garment(l.upper,shoulder.clone().lerp(elbow,-.26),shoulder.clone().lerp(elbow,.61),0)
  segment(l.sleeve,shoulder.clone().lerp(elbow,.57),shoulder.clone().lerp(elbow,.62),.003)
  bendSurface(l.arm,seo?strongArm:elbowRows,shoulder,elbow,hand,fresh?build:seo?2.03:id?1.166:1)
  const wristScale=seo?1.48:fresh?build:bodyRatio
@@ -1205,6 +1306,7 @@ function poseTarget(m,f,time){
  segment(l.wrist,elbow.clone().lerp(hand,.54),hand,.008)
  segment(l.wrap,elbow.clone().lerp(hand,.57),elbow.clone().lerp(hand,.64),.003)
  }
+ if(!useInk&&renderer)dressSkeleton(m,seo)
  f.reset=false
  }
 }

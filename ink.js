@@ -246,7 +246,9 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
      c.drawImage(textile(n,part),0,0,w,h)
      c.fillStyle=grad(0,0,w,0,['#06081c70','#00000005','#ffffff12','#0e102433','#05051774'])
      c.fillRect(0,0,w,h);c.restore()
-     c.strokeStyle=ink;c.lineWidth=.56;c.stroke(outline)
+     // Keep interior seams tonal. A hard outline across the shoulder or
+     // upper thigh makes the joint look severed when the pose folds.
+     c.strokeStyle=part===0?'#10122565':'#10122538';c.lineWidth=.48;c.stroke(outline)
    }
    const skinG=(r)=>grad(-r,0,r,0,['#753532','#b66850','#eeac82','#d28564','#9b5046','#fcaa79'])
    const blackG=(r)=>grad(-r,0,r,0,['#080b19','#263550','#11172b','#060918','#1c2843'])
@@ -313,9 +315,13 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
      c.restore()
      c.save();c.translate(...ankle);c.rotate(-m.limbs[i].foot.rotation.z)
      boot(c,n);c.restore()
+     // The short leg starts inside the waistband, including at full kick.
+     const thighStart=node(center,hip,.66,10.6*w)
+     surface([thighStart,node(hip,knee,.19,11.3*w),node(hip,knee,.62,10.6*w)],
+       grad(hip[0]-12*w,hip[1],hip[0]+12*w,hip[1],[ink,pants,pants,ink]),.26)
      link(hip,knee,w,41,()=>{
 
-       fabric('M-11 -3Q3 -8 10 -3Q13 6 11 30L12 34Q1 37 -10 34Q-9 13 -11 -3Z',1,-12,-7,25,43)
+       fabric('M-10 -2Q1 -7 10 -2Q13 6 11 30L11 34Q1 37 -10 34Q-12 13 -10 -2Z',1,-12,-7,25,43)
        sprite('M9 10L0 6 7 12 1 10 10 18Z M-8 6L0 12 -4 7Z','#11142137')
      })
    }
@@ -339,6 +345,12 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
        sprite('M5 9Q7 17 3 23Q6 14 5 9Z','#ffdeb48a')
      })
      c.restore()
+     if(!large){
+       const seam=node(center,top,.61,9.3*w)
+       const cap=node(shoulder,elbow,.16,9.6*w)
+       surface([node(seam,shoulder,.52,8.5*w),[...shoulder,9.4*w],cap],
+         grad(cap[0],cap[1]-11*w,cap[0],cap[1]+11*w,[shirt,shirt,'#090f20']),.18)
+     }
      if(!large)link(shoulder,elbow,w,32,()=>{
          fabric('M-8.3 1Q-7 -11 4 -9Q11 -8 10 8L9 16Q3 19 -9 16Z',2,-10,-10,21,28)
          if(i&&[4,7,9].includes(n)){
@@ -370,13 +382,22 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    const depth=(i,k)=>m.limbs[i].joints[k].clone().applyMatrix4(r.matrixWorld).z
    const frontArm=+(depth(1,'shoulder')+depth(1,'elbow')>=depth(0,'shoulder')+depth(0,'elbow'))
    const frontLeg=+(depth(1,'hip')+depth(1,'knee')>=depth(0,'hip')+depth(0,'knee'))
+   // Continuous underpainting follows projected attachment points. It
+   // remains visible through extreme foreshortening and over-the-shoulder views.
+   const chest=node(center,top,.58,0)
+   const mass=build||(f.seo?1.41:heavy?1.21:1)
+   const clavicle=node(chest,top,.28,9*mass)
+   surface([node(data[0].shoulder,chest,.12,8.3*mass),clavicle,
+     node(data[1].shoulder,chest,.12,8.3*mass)],shirt,.28)
+   surface([node(chest,top,.31,8.1*mass),node(chest,top,.88,6.8*mass)],
+      grad(chest[0]-9,chest[1],chest[0]+9,chest[1],['#66322d','#c58361','#693229']),.2)
    leg(1-frontLeg);arm(1-frontArm)
    const pelvis=build|| (f.seo?.95:heavy?1.22:1)
    surface([node(data[0].hip,center,.16,9*pelvis),[...center,12.3*pelvis],node(data[1].hip,center,.16,9*pelvis)],
      grad(center[0]-14,center[1],center[0]+14,center[1],[ink,pants,ink]))
    leg(frontLeg)
    c.save();c.translate(...center);c.rotate(angle)
-   const trunkLength=Math.max(35,Math.hypot(top[0]-center[0],top[1]-center[1]))
+   const trunkLength=Math.max(12,Math.hypot(top[0]-center[0],top[1]-center[1]))
    c.save();c.scale(build|| (f.seo?1.44+.14*(f.flex||0):heavy?1.27:1.02),trunkLength/(f.seo?67:62))
    let fat=f.seo?10:heavy?18+Math.max(0,m.torso.scale.x-1.22)*10:13
    const jersey=f.seo?'M-10 0Q-9 -12 -15 -23L-19 -37Q-22 -48 -8 -49L9 -48Q23 -39 16 -24L11 -8 10 1Z':'M-14 0Q-12 -9 -14 -18L-17 -33Q-21 -45 -8 -49L8 -48Q19 -42 16 -28Q'+(fat+1)+' -21 '+fat+' -5L13 1Z'
@@ -408,7 +429,7 @@ export function paint(canvas,models,players,time,zoom,mid,shake,screen,camHeight
    sprite('M-10 -46Q0 -43 10 -46',null,1.05,trim)
    c.restore()
    if(tucked){c.restore();arm(frontArm);c.save();c.translate(...center);c.rotate(angle)}
-   c.translate(0,-trunkLength);c.rotate(-m.head.rotation.z)
+   c.translate(0,-trunkLength+1.65);c.rotate(-m.head.rotation.z)
    // Preserve the neck attachment while foreshortening the far temple.
    const yaw=Math.sin(r.rotation.y+m.body.rotation.y+m.head.rotation.y)
    c.scale(1-.105*yaw*yaw,1)
